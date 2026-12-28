@@ -1,0 +1,7 @@
+apply plugin: 'com.android.application'
+android {
+    namespace "my.iium.testplayer"
+    compileSdk 35
+    defaultConfig { applicationId "my.iium.testplayer"; minSdkVersion 29; targetSdkVersion 35; versionCode 1; versionName "1" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "my.iium.untune",
+  "appName": "UnTune",
+  "webDir": "www",
+  "loggingBehavior": "none"
+}
