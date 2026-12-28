@@ -1,0 +1,10 @@
+{
+  "name": "untune-site",
+  "private": true,
+  "type": "module",
+  "description": "Only for building the page: three.js draws the 3D scene, esbuild puts it into one file.",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.182.0"
+  }
+}
