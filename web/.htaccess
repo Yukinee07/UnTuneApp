@@ -1,0 +1,20 @@
+# UnTune web app. Page isolation lets the model use more than one processor core.
+<IfModule mod_headers.c>
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Embedder-Policy "require-corp"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  # no rule for the camera: with one, browsers log an error for every shared tab
+  Header always set Permissions-Policy "microphone=(self), display-capture=(self), geolocation=()"
+  <FilesMatch "\.(onnx|wasm)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.(html|js|mjs|css|json|webmanifest|png)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
+  AddType text/javascript .mjs .js
+  AddType application/manifest+json .webmanifest
+  AddType application/octet-stream .onnx
+</IfModule>

@@ -1,0 +1,89 @@
+/* The page of the web app and of the Android app. Colours, buttons and sliders come from theme.css (shared). */
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+a { color: var(--mint-text); text-underline-offset: 3px; }
+.i-sun { display: none; } :root[data-shown="dark"] .i-sun { display: block; } :root[data-shown="dark"] .i-moon { display: none; }
+
+.top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 16px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 12px 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; }
+.brand img { border-radius: 7px; }
+.tools { display: flex; align-items: center; gap: 12px; margin-right: -8px; }
+.tabs { grid-column: 1 / -1; order: 3; }
+
+main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 22px 20px 32px; }
+#bars { height: 180px; }
+.say { margin-top: 20px; }
+.say h1 { font-size: 26px; line-height: 1.18; }
+.say p { margin-top: 6px; color: var(--muted); max-width: 46ch; overflow-wrap: anywhere; }
+#pane-live .say { min-height: 82px; }
+.stage .seg { margin-top: 18px; }
+.go { display: flex; gap: 10px; margin-top: 14px; }
+.go .btn { flex: 1; min-height: 52px; }
+.wide { width: 100%; margin-top: 14px; }
+.under { margin: 8px 2px 0; }
+.facts { margin-top: 14px; min-height: 19px; font-variant-numeric: tabular-nums; }
+.note b { display: block; font-size: 14px; }
+.note ol { margin: 6px 0 0; padding-left: 20px; }
+.note a { white-space: nowrap; }
+
+.sound { margin-top: 34px; padding-top: 24px; border-top: 1px solid var(--line); }
+.sound h2 { font-size: 18px; margin-bottom: 12px; }
+details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 8px; height: 8px; margin-right: 6px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform 160ms; }
+details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+details p + p { margin-top: 8px; }
+.field { margin: 22px 0 8px; font-weight: 600; font-size: 14px; }
+#techList { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+#techList dt { color: var(--muted); } #techList dd { margin: 0; text-align: right; }
+
+/* a file */
+#pane-file > div { display: none; }
+#pane-file[data-state="home"] #home, #pane-file[data-state="work"] #work, #pane-file[data-state="result"] #result { display: block; }
+.pick { display: grid; place-items: center; align-content: center; gap: 4px; height: 212px; padding: 20px; border: 1.5px dashed var(--rest); border-radius: 16px; background: color-mix(in srgb, var(--surface) 60%, transparent); text-align: center; cursor: pointer; transition: border-color 160ms, background-color 160ms; }
+.pick:hover, .pick.over { border-color: var(--mint-text); background: var(--surface); }
+.pick:focus-within { outline: 2px solid var(--mint-text); outline-offset: 3px; }
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pick .ic { width: 30px; height: 30px; margin-bottom: 8px; color: var(--mint-text); }
+.pick b { font-size: 17px; }
+.fname { font-weight: 650; font-size: 17px; overflow-wrap: anywhere; }
+#work { padding-top: 40px; }
+.meter { height: 8px; margin-top: 22px; border-radius: 4px; background: var(--rest); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--mint); transition: width 200ms linear; }
+.meter.busy i { width: 30%; animation: busy 1.3s var(--ease) infinite alternate; }
+@keyframes busy { from { transform: translateX(-20%); } to { transform: translateX(255%); } }
+.two { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+#cancel { margin-top: 22px; width: 100%; }
+.screen { border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 14px; }
+.screen video { display: block; width: 100%; max-height: min(52vh, 460px); object-fit: contain; }
+.wave { position: relative; height: 84px; margin-top: 14px; }
+.wave canvas { width: 100%; height: 100%; display: block; }
+.wave input { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.wave:has(input:focus-visible) { outline: 2px solid var(--mint-text); outline-offset: 4px; border-radius: 8px; }
+.times { margin-top: 6px; }
+.transport { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.transport .seg { flex: 1; margin: 0; }
+.play { flex: none; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--mint); color: var(--on-mint); transition: transform 120ms var(--ease); }
+.play:active { transform: scale(.96); }
+.play svg { width: 28px; height: 28px; fill: currentColor; }
+.play .i-pause, .play.on .i-play { display: none; } .play.on .i-pause { display: block; }
+#summary { margin-top: 10px; text-wrap: pretty; }
+#saveHint { min-height: 19px; }
+
+footer { display: flex; flex-wrap: wrap; gap: 4px 18px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 14px 20px 20px; }
+footer a { margin: -4px 0 -4px auto; padding: 4px 0; }
+
+@media (min-width: 640px) {
+  .top { grid-template-columns: 1fr auto 1fr; padding-top: 18px; }
+  .tabs { grid-column: 2; order: 0; width: 260px; }
+  .tools { justify-content: flex-end; }
+  main { max-width: 640px; }
+}
+@media (min-width: 960px) {
+  main { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; padding-top: 44px; }
+  .sound { margin-top: 0; padding: 22px 22px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  .sound .slide input[type=range] { --surface: var(--surface); }
+  #bars { height: 250px; }
+  .say h1 { font-size: 34px; }
+  .pick { height: 280px; }
+}
