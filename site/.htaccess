@@ -1,0 +1,13 @@
+# The page with all UnTune apps (untune.yusufyunus.com, the same files as yusufyunus.com/untune).
+AddType application/vnd.yy.sound .snd
+AddType application/vnd.android.package-archive .apk
+AddType application/octet-stream .exe
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(exe|zip|apk)$">
+    Header set Cache-Control "no-cache"
+    Header set Content-Disposition "attachment"
+  </FilesMatch>
+</IfModule>
