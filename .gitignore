@@ -1,41 +1,25 @@
-# Python
+# builds and caches
+node_modules/
+bin/
+obj/
+dist/
+build/
+release/
+.gradle/
 __pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
-.pytest_cache/
-
-# Runtime
-backend/uploads/*
-backend/outputs/*
-!backend/uploads/.gitkeep
-!backend/outputs/.gitkeep
-
-# Checkpoints — big binaries, not versioned
-backend/checkpoints/*.pt
-
-# Node / Next.js
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/dist/
-frontend/build/
-frontend/.env.local
-frontend/.env*.local
-
-# Logo source PNGs — served copies live in frontend/public/logo/
-frontend/Logo/
-
-# Poster intermediates + large/binary source assets (kept local only)
-docs/poster/_ref/
-docs/poster/_qr.json
-docs/poster/*.pdf
-docs/poster/*.svg.tpl
-*.psd
-
-# Editor / OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+*.log
+*.apk
+*.aab
+*.zip
+*.exe
+*.msi
+*.keystore
+*.jks
+local.properties
+.vs/
+# copied into place by the build scripts
+android/www/
+android/android/app/src/main/assets/
+# local settings of the Windows program
+untune_settings.json
+windows/Setup/payload.zip

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- UnTune: a U. Its last piece, the music, is knocked out. For small sizes; the large ones are rendered (render.mjs) -->
+  <rect width="512" height="512" rx="118" fill="#0b4234"/>
+  <path d="M126 152v136a100 100 0 0 0 200 0v-6" fill="none" stroke="#5ff0b0" stroke-width="92" stroke-linecap="round"/>
+  <rect x="332" y="70" width="92" height="128" rx="46" fill="#ffb02e" transform="rotate(24 378 134)"/>
+</svg>

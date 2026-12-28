@@ -1,0 +1,69 @@
+/* The look of UnTune, shared by the extension, the web app and the Android app. Gold is music, mint is voice.
+ * data-theme="light" or "dark" on <html> is the user's choice; without it the page follows the device. */
+:root {
+  --ground: #0b1110; --ground-top: #10201b; --surface: #121a18; --sunken: #0d1513; --raised: #22302b; --line: #20302a; --rest: #2c3b36; --knob: #f2f8f5;
+  --ink: #eaf4ef; --muted: #93a9a0; --mint: #5eeab0; --mint-text: #5eeab0; --on-mint: #06231a; --gold: #ffbe54; --alert: #2c2413; --alert-line: #5a4718;
+  --r: 12px; --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --ground: #f3f7f5; --ground-top: #e4f3ec; --surface: #fff; --sunken: #e8efeb; --raised: #fff; --line: #d8e3dd; --rest: #c9d6cf; --knob: #fff;
+  --ink: #10201a; --muted: #54685f; --mint: #17b47e; --mint-text: #0a7a53; --on-mint: #03170f; --gold: #e8a01c; --alert: #fff4dc; --alert-line: #ebcb84;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --ground: #f3f7f5; --ground-top: #e4f3ec; --surface: #fff; --sunken: #e8efeb; --raised: #fff; --line: #d8e3dd; --rest: #c9d6cf; --knob: #fff;
+    --ink: #10201a; --muted: #54685f; --mint: #17b47e; --mint-text: #0a7a53; --on-mint: #03170f; --gold: #e8a01c; --alert: #fff4dc; --alert-line: #ebcb84;
+    color-scheme: light;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--ground); }
+body { margin: 0; color: var(--ink); background: linear-gradient(var(--ground-top), var(--ground) 420px) no-repeat var(--ground);
+  font: 15px/1.5 "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--mint-text); outline-offset: 3px; border-radius: 8px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 650; letter-spacing: -.012em; text-wrap: balance; }
+.small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+canvas.bars { display: block; width: 100%; height: 150px; }
+.legend { display: flex; justify-content: center; gap: 22px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--mint); }
+.legend span:first-child::before { background: var(--gold); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 18px; border: 1px solid transparent; border-radius: var(--r);
+  font-weight: 650; background: var(--mint); color: var(--on-mint); text-decoration: none; transition: transform 120ms var(--ease), filter 160ms, opacity 160ms; user-select: none; }
+.btn:hover { filter: brightness(1.06); }
+.btn:active { transform: scale(.98); }
+.btn.quiet { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.btn.quiet:hover { filter: none; background: var(--raised); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; filter: none; }
+.link { border: 0; background: none; padding: 6px 0; color: var(--mint-text); font-weight: 600; font-size: 14px; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.icon { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); transition: background-color 140ms, color 140ms; }
+.icon:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border: 0; margin: 0; border-radius: var(--r); background: var(--sunken); }
+.seg button { min-height: 38px; padding: 0 6px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; transition: background-color 160ms, color 160ms; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--raised); color: var(--ink); }
+:root[data-theme="light"] .seg button[aria-pressed="true"], :root[data-theme="light"] .seg button[aria-selected="true"] { box-shadow: 0 1px 2px rgba(16, 32, 26, .12); }
+
+.slide { display: block; margin-top: 16px; }
+.slide > span { display: flex; justify-content: space-between; font-weight: 600; font-size: 14px; }
+.slide output { color: var(--mint-text); font-variant-numeric: tabular-nums; }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; --fill: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--mint) var(--fill), var(--rest) var(--fill)); }
+input[type=range]::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--mint) var(--fill), var(--rest) var(--fill)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7.5px; border-radius: 50%; border: 3px solid var(--surface); background: var(--mint); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--surface); background: var(--mint); }
+input[type=range]:focus-visible { outline: none; }
+input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--mint-text); outline-offset: 2px; }
+
+.note { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--alert-line); border-radius: 10px; background: var(--alert); font-size: 13px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; } }
