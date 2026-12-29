@@ -1,15 +1,16 @@
 <Window x:Class="UnTune.UI.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="clr-namespace:UnTune.UI" Title="UnTune" Width="432" Height="752" MinWidth="380" MinHeight="560" WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Ground}" FontFamily="{StaticResource Text}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
-  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" /></WindowChrome.WindowChrome>
+        xmlns:ui="clr-namespace:UnTune.UI" Title="UnTune" Width="432" Height="752" MinWidth="380" MinHeight="480" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Ground}" FontFamily="{StaticResource Text}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" /></WindowChrome.WindowChrome>
   <Border x:Name="Frame" Background="{DynamicResource Sky}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
     <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="52" /><RowDefinition /></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition /></Grid.RowDefinitions>
+      <Rectangle Grid.RowSpan="2" Fill="{StaticResource Grain}" IsHitTestVisible="False" />
 
       <!-- title bar -->
-      <DockPanel Margin="18,0,8,0" LastChildFill="False">
-        <Image Source="/UnTune;component/Assets/icon128.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
-        <TextBlock Style="{StaticResource Heading}" FontFamily="{StaticResource Display}" FontSize="16" Text="UnTune" Margin="10,0,0,1" VerticalAlignment="Center" />
+      <DockPanel Margin="18,0,10,0" LastChildFill="False">
+        <ui:Mark x:Name="Logo" Width="34" Height="34" />
+        <TextBlock Style="{StaticResource Title}" FontSize="20" LineHeight="26" Text="UnTune" Margin="6,0,0,0" VerticalAlignment="Center" />
         <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE8BB;" FontSize="11" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close" />
         <Button x:Name="MinButton" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE921;" FontSize="11" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Minimize" />
         <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE713;" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Settings" ToolTip="Settings" />
@@ -18,62 +19,87 @@
 
       <!-- home -->
       <Grid x:Name="Home" Grid.Row="1">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-        <StackPanel Margin="24,14,24,0">
-          <ui:SplitBars x:Name="Bars" />
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
-            <Ellipse Width="8" Height="8" Fill="{DynamicResource Gold}" VerticalAlignment="Center" />
-            <TextBlock Style="{StaticResource Small}" Text="Music, taken out" Margin="7,0,22,0" />
-            <Ellipse Width="8" Height="8" Fill="{DynamicResource Mint}" VerticalAlignment="Center" />
-            <TextBlock Style="{StaticResource Small}" Text="Voice, kept" Margin="7,0,0,0" />
+        <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <ui:Scroll x:Name="HomePage">
+          <StackPanel Margin="20,6,20,10" MaxWidth="560">
+            <ui:Well Radius="24" Fill="{DynamicResource Well}" Grain="{StaticResource Grain}" Top="{DynamicResource WellTop}" Low="{DynamicResource WellLow}">
+              <StackPanel Margin="0,0,0,13">
+                <ui:SplitBars x:Name="Bars" Height="154" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                  <Ellipse Width="11" Height="11" UseLayoutRounding="False" Fill="{DynamicResource GoldBall}" VerticalAlignment="Center" Margin="0,0,0,2" />
+                  <TextBlock Style="{StaticResource Small}" FontWeight="SemiBold" FontSize="13.5" Text="Music, taken out" Margin="8,0,22,0" />
+                  <Ellipse Width="11" Height="11" UseLayoutRounding="False" Fill="{DynamicResource MintBall}" VerticalAlignment="Center" Margin="0,0,0,2" />
+                  <TextBlock Style="{StaticResource Small}" FontWeight="SemiBold" FontSize="13.5" Text="Voice, kept" Margin="8,0,0,0" />
+                </StackPanel>
+              </StackPanel>
+            </ui:Well>
+            <TextBlock x:Name="Headline" Style="{StaticResource Title}" Margin="0,20,0,0" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="Detail" Style="{StaticResource Small}" Margin="0,5,0,0" MinHeight="40" />
+            <ui:Pair x:Name="Keys" Margin="0,16,0,0">
+              <Button x:Name="Power" Style="{StaticResource Main}" ToolTip="Ctrl + Alt + U does the same from anywhere"><TextBlock x:Name="PowerText" Text="Start" /></Button>
+              <Button x:Name="Compare" Style="{StaticResource Outline}" Visibility="Collapsed" Opacity="0" Content="Hold for original" ToolTip="Keep it pressed to hear the sound with the music" />
+            </ui:Pair>
+            <ui:Unfold x:Name="NoteBox">
+              <Grid Margin="0,16,0,0" Visibility="Collapsed">
+                <Border CornerRadius="16" Background="{DynamicResource NoteBack}" />
+                <Border CornerRadius="16" BorderThickness="0,1.5,0,0" BorderBrush="{DynamicResource ShineQuiet}" />
+                <Grid Width="24" Height="24" Margin="14,11,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                  <Ellipse Fill="{DynamicResource GoldBall}" UseLayoutRounding="False" />
+                  <TextBlock Foreground="{DynamicResource OnGold}" FontWeight="Bold" FontSize="16" Text="!" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock x:Name="Note" Style="{StaticResource Base}" FontSize="14" LineHeight="20" Margin="50,12,16,13" AutomationProperties.LiveSetting="Polite" />
+              </Grid>
+            </ui:Unfold>
+            <ui:Segments x:Name="Presets" Margin="0,18,0,0" />
+            <TextBlock x:Name="PresetHint" Style="{StaticResource Small}" Margin="2,8,2,0" />
+            <TextBlock Style="{StaticResource Title}" FontSize="17" LineHeight="22" Text="Programs" Margin="0,18,0,2" />
+            <TextBlock x:Name="ProgramHint" Style="{StaticResource Small}" Margin="0,0,0,4" />
+            <StackPanel x:Name="ProgramList" />
           </StackPanel>
-          <TextBlock x:Name="Headline" Style="{StaticResource Base}" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold" Margin="0,22,0,0" AutomationProperties.LiveSetting="Polite" />
-          <TextBlock x:Name="Detail" Style="{StaticResource Small}" FontSize="14" LineHeight="20" Margin="0,5,0,0" MinHeight="40" />
-          <Grid Margin="0,14,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition x:Name="CompareColumn" Width="Auto" /></Grid.ColumnDefinitions>
-            <Button x:Name="Power" Style="{StaticResource Main}" Content="Start" ToolTip="Ctrl + Alt + U does the same from anywhere" />
-            <Button x:Name="Compare" Grid.Column="1" Style="{StaticResource Outline}" Margin="10,0,0,0" Padding="18,0" Content="Hold for original" ToolTip="Keep it pressed to hear the sound with the music" />
-          </Grid>
-          <Border x:Name="NoteBox" Visibility="Collapsed" CornerRadius="10" Background="{DynamicResource Alert}" BorderBrush="{DynamicResource AlertLine}" BorderThickness="1" Padding="14,10" Margin="0,12,0,0">
-            <TextBlock x:Name="Note" Style="{StaticResource Base}" FontSize="13" LineHeight="19" />
-          </Border>
-        </StackPanel>
-        <StackPanel Grid.Row="1" Margin="24,20,24,0">
-          <Border CornerRadius="12" Background="{DynamicResource Sunken}" Padding="3">
-            <UniformGrid x:Name="Presets" Columns="3" />
-          </Border>
-          <TextBlock x:Name="PresetHint" Style="{StaticResource Small}" Margin="2,8,0,0" />
-        </StackPanel>
-        <DockPanel Grid.Row="2" Margin="24,20,14,0">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Heading}" Text="Programs" Margin="0,0,0,2" />
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel Margin="0,0,10,0">
-              <TextBlock x:Name="ProgramHint" Style="{StaticResource Small}" Margin="0,0,0,6" />
-              <StackPanel x:Name="ProgramList" />
-            </StackPanel>
-          </ScrollViewer>
-        </DockPanel>
-        <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="24,10,24,12">
-          <TextBlock x:Name="Footer" Style="{StaticResource Small}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </ui:Scroll>
+        <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,9,20,11">
+          <TextBlock x:Name="Footer" Style="{StaticResource Small}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
         </Border>
       </Grid>
 
       <!-- settings -->
-      <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="24,8,24,28">
-          <Button x:Name="Back" Style="{StaticResource Link}" Content="Back" />
-          <TextBlock Style="{StaticResource Base}" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold" Text="Settings" Margin="0,8,0,12" />
+      <ui:Scroll x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
+        <StackPanel Margin="20,2,20,28" MaxWidth="560">
+          <Button x:Name="Back" Style="{StaticResource Link}" AutomationProperties.Name="Back">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="M7,1 L1.5,6.5 L7,12" Stroke="{DynamicResource PGold}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,1,9,0">
+                <Path.Style>
+                  <Style TargetType="Path">
+                    <Setter Property="RenderTransform"><Setter.Value><TranslateTransform /></Setter.Value></Setter>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                        <DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)" To="-4" Duration="0:0:0.32" EasingFunction="{StaticResource Spring}" /></Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)" To="0" Duration="0:0:0.32" EasingFunction="{StaticResource Spring}" /></Storyboard></BeginStoryboard></DataTrigger.ExitActions>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Path.Style>
+              </Path>
+              <TextBlock Text="Back" />
+            </StackPanel>
+          </Button>
+          <TextBlock Style="{StaticResource Title}" FontSize="28" LineHeight="32" Text="Settings" Margin="0,6,0,4" />
           <StackPanel x:Name="Sliders" />
-          <Button x:Name="Reset" Click="Reset_Click" Style="{StaticResource Link}" Content="Use the recommended sound" Margin="-8,6,0,0" />
-          <TextBlock Style="{StaticResource Heading}" Text="Play the voice on" Margin="0,26,0,4" />
+          <Button x:Name="Reset" Style="{StaticResource Link}" Content="Use the recommended sound" Margin="-10,8,0,0" />
+          <TextBlock Style="{StaticResource Title}" FontSize="17" LineHeight="22" Text="Play the voice on" Margin="0,24,0,6" />
           <StackPanel x:Name="Outputs" />
-          <TextBlock Style="{StaticResource Heading}" Text="Model" Margin="0,26,0,8" />
-          <Border CornerRadius="12" Background="{DynamicResource Sunken}" Padding="3"><UniformGrid x:Name="ModelChoice" Columns="3" /></Border>
-          <TextBlock Style="{StaticResource Small}" Margin="2,8,0,0" Text="Automatic uses V19 and changes to Light V19 only on a PC that is too slow for it." />
-          <StackPanel x:Name="Switches" Margin="0,22,0,0" />
-          <TextBlock x:Name="About" Style="{StaticResource Small}" Margin="0,22,0,0" />
+          <TextBlock Style="{StaticResource Title}" FontSize="17" LineHeight="22" Text="Model" Margin="0,22,0,10" />
+          <ui:Segments x:Name="ModelChoice" />
+          <TextBlock Style="{StaticResource Small}" Margin="2,8,2,0" Text="Automatic uses V19 and changes to Light V19 only on a PC that is too slow for it." />
+          <StackPanel x:Name="Switches" Margin="0,20,0,0" />
+          <TextBlock x:Name="About" Style="{StaticResource Small}" Margin="0,20,0,0" />
         </StackPanel>
-      </ScrollViewer>
+      </ui:Scroll>
+
+      <!-- the page has gone under the title bar -->
+      <Border x:Name="TopLine" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Line}" Opacity="0" IsHitTestVisible="False" />
+      <!-- the old colours, for the moment in which they fade -->
+      <Image x:Name="Before" Grid.RowSpan="2" Stretch="Fill" Visibility="Collapsed" IsHitTestVisible="False" />
     </Grid>
   </Border>
 </Window>
