@@ -13,7 +13,7 @@ for (const app of process.argv.length > 2 ? process.argv.slice(2) : ["extension"
     // three.js and the scene in one file ("npm install" in site/ once)
     const { build } = await import(new URL("./site/node_modules/esbuild/lib/main.js", import.meta.url));
     await build({ entryPoints: [path.join(from, "src/scene.js")], outfile: path.join(out, "scene.js"), bundle: true, minify: true, format: "esm", target: "es2022", legalComments: "none", banner: { js: "/* UnTune scene. Contains three.js, MIT License, Copyright 2010-2025 three.js authors */" } });
-    for (const f of ["theme.css", "untune-bars.js"]) fs.copyFileSync(path.join(here, "shared", f), path.join(out, f));
+    for (const f of ["theme.css", "untune-bars.js", "grain.png", "fonts"]) fs.cpSync(path.join(here, "shared", f), path.join(out, f), { recursive: true });
     for (const part of ["shared", "web"]) fs.cpSync(path.join(here, part), path.join(out, "app"), { recursive: true });
     for (const f of ["README.md", "serve_app.py"]) fs.rmSync(path.join(out, "app", f), { force: true });
     continue;
