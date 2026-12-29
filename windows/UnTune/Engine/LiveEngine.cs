@@ -236,7 +236,7 @@ public sealed class LiveEngine : IDisposable
             StopEngine(ref engine);
             Array.ForEach(sources, s => s.Dispose());
             sources = [];
-            if (quiet != null) quiet.Release();
+            if (quiet != null) LooksBack = quiet.Release();
             else Quiet.RestoreAll();
             quiet?.Dispose();
             player?.Dispose();
@@ -248,7 +248,23 @@ public sealed class LiveEngine : IDisposable
             catch (System.ComponentModel.Win32Exception) { }
             Native.KeepFullSpeed(false);
             Become(failure.Length > 0 ? LiveState.Error : LiveState.Off, failure);
+            ThreadPool.QueueUserWorkItem(_ => LookBack());
         }
+    }
+
+    /// <summary>For some seconds after Stop, when a program closed while it was turned down. UnTune must not end before.</summary>
+    public bool LooksBack { get; private set; }
+
+    /// <summary>Windows needs about 5 s to store the level of a program that has closed. One that opens again before that is still turned down.</summary>
+    private void LookBack()
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            Thread.Sleep(400);
+            if (State is LiveState.On or LiveState.Starting) break;
+            Quiet.RestoreOpen();
+        }
+        LooksBack = false;
     }
 
     private static string Explain(Exception e) => e switch

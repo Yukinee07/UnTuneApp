@@ -3,6 +3,7 @@
 //   Bench speed                          time per block for 1, 2 and 4 threads
 //   Bench play file.f32 [device]         a stand-in for a video player
 //   Bench live file.f32 folder [load]    the whole path: player, capture, model, player; writes folder/heard.f32 and folder/in.f32
+//   Bench levels                         the balance and the volume of every program, as Windows has them
 //   Bench held                           how many programs are still turned down
 using System;
 using System.Collections.Generic;
@@ -20,6 +21,14 @@ namespace UnTune.Bench;
 internal static unsafe class Program
 {
     private static readonly string Exe = Assembly.GetExecutingAssembly().Location;
+
+    /// <summary>The player has another name than the engine. Windows keeps the levels by name, so with one name they would turn down each other.</summary>
+    private static string Tone()
+    {
+        string to = Path.Combine(Path.GetDirectoryName(Exe)!, "Tone.exe");
+        File.Copy(Exe, to, true);
+        return to;
+    }
 
     private static float[] Load(string p)
     {
@@ -182,6 +191,31 @@ internal static unsafe class Program
                     Console.WriteLine($"{name} threads {threads}: slow block {LiveEngine.Time(s, 400):F2} ms of 11.61");
                 }
                 return 0;
+            case "levels":                                                  // the balance and the volume of every session, as Windows has them
+            {
+                CoreAudio.Enumerator().EnumAudioEndpoints(EDataFlow.Render, 1, out IMMDeviceCollection list);
+                list.GetCount(out int n);
+                for (int d = 0; d < n; d++)
+                {
+                    list.Item(d, out IMMDevice device);
+                    CoreAudio.Activate<IAudioSessionManager2>(device).GetSessionEnumerator(out IAudioSessionEnumerator all);
+                    all.GetCount(out int k);
+                    for (int i = 0; i < k; i++)
+                    {
+                        all.GetSession(i, out IAudioSessionControl2 c);
+                        c.GetProcessId(out uint pid);
+                        c.GetState(out int state);
+                        var v = (IChannelAudioVolume)c;
+                        v.GetChannelCount(out uint m);
+                        var f = new float[m];
+                        v.GetAllVolumes(m, f);
+                        ((ISimpleAudioVolume)c).GetMasterVolume(out float level);
+                        ((IAudioMeterInformation)c).GetPeakValue(out float peak);
+                        Console.WriteLine($"  {CoreAudio.NameOf(device).Substring(0, 8)} {Path.GetFileName(Native.PathOf((int)pid)),-22} {pid,6} state {state} balance {string.Join("/", f.Select(x => x.ToString("G3")))} volume {level:G3} peak {peak:G3}");
+                    }
+                }
+                return 0;
+            }
             case "sessions":                                                // who has sound now, and is anything turned down?
             {
                 var q = new Quiet(new AutoResetEvent(false));
@@ -197,14 +231,14 @@ internal static unsafe class Program
                 string[] others = a[2].Split('|');
                 Settings set = TestSettings();
                 set.Skip = string.Join("|", others);
-                Process p = Process.Start(new ProcessStartInfo(Exe, $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
+                Process p = Process.Start(new ProcessStartInfo(Tone(), $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
                 using var engine = new LiveEngine(set);
                 engine.Start();
                 for (int i = 0; i < 5; i++)
                 {
                     Thread.Sleep(1500);
                     Console.WriteLine($"  {engine.State} {engine.Error} in {engine.Stats.InDb:F1} dB voice {engine.Stats.OutDb:F1} dB gaps {engine.Stats.Gaps} | " + string.Join(", ", engine.Programs.Where(x => x.Active).Select(x => x.Exe + (x.Skipped ? " left alone" : " cleaned"))));
-                    if (i == 2) { set.SetSkip("Bench.exe", true); engine.Refresh(); Console.WriteLine("  now the player is left out too:"); }
+                    if (i == 2) { set.SetSkip("Tone.exe", true); engine.Refresh(); Console.WriteLine("  now the player is left out too:"); }
                 }
                 Console.WriteLine("turned down now: " + Quiet.CountHeld());
                 engine.Stop();
@@ -230,7 +264,7 @@ internal static unsafe class Program
 
     private static int Late(string[] a)
     {
-        Process first = Process.Start(new ProcessStartInfo(Exe, $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
+        Process first = Process.Start(new ProcessStartInfo(Tone(), $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
         var changed = new AutoResetEvent(false);
         var q = new Quiet(changed) { OnlyPid = first.Id };
         q.Refresh();
@@ -257,7 +291,7 @@ internal static unsafe class Program
     private static int Live(string[] a)
     {
         bool load = a.Contains("load"), crash = a.Contains("crash");
-        Process player = Process.Start(new ProcessStartInfo(Exe, $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
+        Process player = Process.Start(new ProcessStartInfo(Tone(), $"play \"{a[1]}\"") { UseShellExecute = false, CreateNoWindow = true })!;
         Settings set = TestSettings();
         Player.Trace = true;
         using var engine = new LiveEngine(set) { OnlyPid = player.Id };
