@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>enable</Nullable><UseWPF>true</UseWPF>
-    <ImplicitUsings>disable</ImplicitUsings><AssemblyName>UnTune-Setup</AssemblyName><RootNamespace>UnTune.Setup</RootNamespace><Version>4.0.1</Version>
+    <ImplicitUsings>disable</ImplicitUsings><AssemblyName>UnTune-Setup</AssemblyName><RootNamespace>UnTune.Setup</RootNamespace><Version>4.1.0</Version>
     <Product>UnTune</Product><AssemblyTitle>UnTune installer</AssemblyTitle><Authors>Yusuf Yunus, Suhaib Adnaan</Authors><DebugType>none</DebugType>
     <ApplicationIcon>../UnTune/Assets/untune.ico</ApplicationIcon><ApplicationManifest>../UnTune/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../UnTune/UI/Palette.cs" />
+    <Compile Include="../UnTune/UI/Palette.cs;../UnTune/UI/Motion.cs;../UnTune/UI/Parts.cs" />
     <Page Include="../UnTune/UI/Theme.xaml" Link="Theme.xaml" />
-    <Resource Include="../UnTune/Assets/icon128.png" Link="icon128.png" />
+    <Resource Include="../UnTune/UI/grain.png" Link="grain.png" /><Resource Include="../UnTune/UI/Fonts/*" Link="Fonts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="payload.zip" LogicalName="payload.zip" />
     <Reference Include="System.IO.Compression" /><Reference Include="Microsoft.CSharp" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />

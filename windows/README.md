@@ -22,4 +22,6 @@ The delay adjusts itself: it starts at about 60 ms, grows a little after a gap, 
 `bash build.sh` with the .NET SDK. The result is `release/UnTune-Setup.exe`.
 
 `tests/Bench` checks the engine through a silent virtual cable: match with the reference model, speed, gaps under load, a crash while live, and the switch for each program.
-`tests/Shots` takes pictures of the real window outside the screen.
+`tests/Shots` takes pictures of the real window outside the screen, presses every control while a file plays, and measures what the window costs.
+
+The look follows `shared/theme.css`. `tools/make_fonts.py` makes the four font files in `UnTune/UI/Fonts` from `shared/fonts/flex.woff2`.

@@ -7,10 +7,6 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using UnTune.UI;
 
@@ -42,62 +38,8 @@ internal static class Program
         var app = new Application();
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/UnTune-Setup;component/Theme.xaml") });
         Palette.Use(true);
-        return app.Run(Window(app));
-    }
-
-    private static Window Window(Application app)
-    {
-        TextBlock Text(string style, string text, double size, Thickness margin) => new() { Style = (Style)app.FindResource(style), Text = text, FontSize = size, Margin = margin };
-        var title = Text("Heading", "Install UnTune", 24, new Thickness(0, 18, 0, 0));
-        title.FontFamily = (FontFamily)app.FindResource("Display");
-        var detail = Text("Small", "Version " + Version + ". It takes a few seconds and needs no driver, no administrator and no restart.", 14, new Thickness(0, 6, 0, 0));
-        detail.MinHeight = 40;
-        var desktop = new CheckBox { Style = (Style)app.FindResource("Switch"), Content = "Put a shortcut on the desktop", IsChecked = true, Margin = new Thickness(0, 10, 0, 0) };
-        var fill = new Border { Background = Palette.Get("Mint"), CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
-        var bar = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Palette.Get("Off"), Child = fill, Margin = new Thickness(0, 27, 0, 17), Visibility = Visibility.Collapsed };
-        var go = new Button { Style = (Style)app.FindResource("Main"), Content = "Install", Margin = new Thickness(0, 14, 0, 0), IsDefault = true };
-        var stack = new StackPanel { Margin = new Thickness(32, 30, 32, 30) };
-        foreach (UIElement e in new UIElement[] { new Image { Source = new BitmapImage(new Uri("pack://application:,,,/UnTune-Setup;component/icon128.png")), Width = 52, Height = 52, HorizontalAlignment = HorizontalAlignment.Left }, title, detail, desktop, bar, go })
-            stack.Children.Add(e);
-        var w = new Window
-        {
-            Title = "UnTune", Width = 440, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.CanMinimize, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Background = Palette.Get("Sky"), Content = stack, FontFamily = (FontFamily)app.FindResource("Text"), UseLayoutRounding = true,
-        };
-        bool done = false;
-        go.Click += async (_, _) =>
-        {
-            if (done)
-            {
-                Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = true, WorkingDirectory = Folder })?.Dispose();
-                w.Close();
-                return;
-            }
-            bool link = desktop.IsChecked == true;
-            go.IsEnabled = false;
-            title.Text = "Installing UnTune";
-            desktop.Visibility = Visibility.Collapsed;
-            bar.Visibility = Visibility.Visible;
-            try
-            {
-                await Task.Run(() => Install(link, part => w.Dispatcher.BeginInvoke(new Action(() =>
-                    fill.BeginAnimation(FrameworkElement.WidthProperty, new DoubleAnimation(part * bar.ActualWidth, TimeSpan.FromMilliseconds(160)))))));
-                done = true;
-                title.Text = "UnTune is ready";
-                detail.Text = "You find it in the Start menu. Open it, press Start, and play something.";
-                go.Content = "Open UnTune";
-            }
-            catch (Exception e)
-            {
-                title.Text = "UnTune was not installed";
-                detail.Text = e.Message;
-                desktop.Visibility = Visibility.Visible;
-                bar.Visibility = Visibility.Collapsed;
-                go.Content = "Try again";
-            }
-            go.IsEnabled = true;
-        };
-        return w;
+        return app.Run(new SetupWindow(Version, (link, progress) => Task.Run(() => Install(link, progress)),
+            () => Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = true, WorkingDirectory = Folder })?.Dispose()));
     }
 
     private static void Install(bool desktop, Action<double> progress)

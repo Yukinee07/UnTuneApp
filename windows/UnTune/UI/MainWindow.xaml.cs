@@ -29,19 +29,24 @@ public partial class MainWindow : Window
     private readonly System.Drawing.Icon iconOn, iconOff;
     private readonly Forms.ToolStripMenuItem trayPower = new("Start");
     private readonly Dictionary<string, ImageSource?> icons = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (CheckBox Box, TextBlock State)> rows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Action<bool>> controls = [];                                    // each shows its setting again. true: travel there
     private string shown = "", message = "";
-    private bool quitting, filling, toldAboutTray;
+    private bool quitting, filling, toldAboutTray, inSettings, two;
 
     public MainWindow()
     {
         engine = new LiveEngine(set);
         Palette.Use(set.Theme != "light");
         InitializeComponent();
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 12);
         iconOn = Paint(true);
         iconOff = Paint(false);
 
         Bars.Source = () => engine.State == LiveState.On ? engine.Stats : null;
         StateChanged += (_, _) => Bars.Watch();
+        HomePage.ScrollChanged += (_, _) => Line();
+        SettingsPage.ScrollChanged += (_, _) => Line();
         engine.Changed += () => Dispatcher.BeginInvoke(new Action(() =>
         {
             Render();
@@ -57,18 +62,14 @@ public partial class MainWindow : Window
         Power.Click += (_, _) => Toggle();
         MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
         CloseButton.Click += (_, _) => Close();
-        ThemeButton.Click += (_, _) =>
-        {
-            set.Theme = Palette.Dark ? "light" : "dark";
-            Palette.Use(!Palette.Dark);
-            ThemeButton.Content = Palette.Dark ? "\uE706" : "\uE708";
-            Bars.Redraw();
-            Later();
-        };
+        ThemeButton.Click += (_, _) => Paint();
         ThemeButton.Content = Palette.Dark ? "\uE706" : "\uE708";
-        SettingsButton.Click += (_, _) => Page(SettingsPage.Visibility != Visibility.Visible);
+        SettingsButton.Click += (_, _) => Page(!inSettings);
+        Look.TurnOnHover(SettingsButton, 40);
+        Look.TurnOnHover(ThemeButton, -14);
         Back.Click += (_, _) => Page(false);
-        KeyDown += (_, e) => { if (e.Key == Key.Escape && SettingsPage.Visibility == Visibility.Visible) Page(false); };
+        Reset.Click += (_, _) => Recommended();
+        KeyDown += (_, e) => { if (e.Key == Key.Escape && inSettings) Page(false); };
 
         // hold to hear the original, with the mouse, a finger or the space bar
         void Original(bool on)
@@ -85,19 +86,14 @@ public partial class MainWindow : Window
         Compare.PreviewKeyUp += (_, e) => { if (e.Key is Key.Space or Key.Enter) Original(false); };
 
         foreach ((string name, int strength, int gaps, string about) in Settings.Presets)
-        {
-            var b = new RadioButton { Style = (Style)FindResource("Segment"), Content = name, GroupName = "preset", ToolTip = about };
-            b.Click += (_, _) =>
+            Presets.Add(name, about, () =>
             {
                 set.Strength = strength;
                 set.Gaps = gaps;
                 Later();
                 Render();
-                FillSettings();
-            };
-            Presets.Children.Add(b);
-        }
-        FillSettings();
+            });
+        MakeSettings();
         SetupTray();
         Render();
         Tick();
@@ -126,6 +122,7 @@ public partial class MainWindow : Window
         Activate();
         Topmost = true;
         Topmost = false;
+        Tick();
     }
 
     public void Quit()
@@ -187,16 +184,29 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ what the window says
     private void Render()
     {
-        bool on = engine.State is LiveState.On or LiveState.Starting;
-        Power.Content = on ? "Stop" : "Start";
-        Power.Style = (Style)FindResource(on ? "Outline" : "Main");
-        Compare.Visibility = engine.State == LiveState.On ? Visibility.Visible : Visibility.Collapsed;
+        bool on = engine.State is LiveState.On or LiveState.Starting, both = engine.State == LiveState.On;
+        string word = on ? "Stop" : "Start";
+        if (PowerText.Text != word || AutomationProperties.GetName(Power).Length == 0)
+        {
+            Motion.Say(PowerText, word);
+            AutomationProperties.SetName(Power, word);
+            Power.SetResourceReference(ForegroundProperty, on ? "Ink" : "OnMint");
+            Power.Go(Look.MintProperty, null, on ? 0 : 1, 220);
+        }
+        if (two != both)
+        {
+            two = both;
+            Compare.Visibility = Visibility.Visible;
+            Compare.Go(OpacityProperty, null, two ? 1 : 0, 200);
+            Keys.Go(Pair.ShareProperty, null, two ? 1 : 0, 340, null, () => { if (!two) Compare.Visibility = Visibility.Collapsed; });
+        }
+        Bars.Held = Logo.Whole = both && set.Original;
+        Bars.Watch();
         trayPower.Text = on ? "Stop" : "Start";
         tray.Icon = on ? iconOn : iconOff;
         tray.Text = on ? "UnTune is on" : "UnTune is off";
-        foreach ((RadioButton b, int i) in Presets.Children.OfType<RadioButton>().Select((b, i) => (b, i)))
-            b.IsChecked = Settings.Presets[i].Strength == set.Strength && Settings.Presets[i].Gaps == set.Gaps;
-        PresetHint.Text = Settings.Presets.Where(p => p.Strength == set.Strength && p.Gaps == set.Gaps).Select(p => p.About).FirstOrDefault() ?? "Your own sound, from Settings.";
+        Presets.Chosen = Array.FindIndex(Settings.Presets, p => p.Strength == set.Strength && p.Gaps == set.Gaps);
+        Motion.Say(PresetHint, Presets.Chosen < 0 ? "Your own sound, from Settings." : Settings.Presets[Presets.Chosen].About);
         Words();
     }
 
@@ -212,11 +222,11 @@ public partial class MainWindow : Window
             LiveState.On => ("Ready when you are", "Play a video, a stream or a game. UnTune hears it by itself."),
             _ => ("Keep the voice, lose the music", "Press Start, then play anything on this PC. It works on this computer only. Nothing is uploaded."),
         };
-        if (Headline.Text != head) Headline.Text = head;
-        if (Detail.Text != detail) Detail.Text = detail;
+        Motion.Say(Headline, head);
+        Motion.Say(Detail, detail);
         string note = message.Length > 0 ? message : engine.State == LiveState.On ? s.Note : "";
-        Note.Text = note;
-        NoteBox.Visibility = note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (note.Length > 0) Note.Text = note;
+        NoteBox.Open = note.Length > 0;
         string model = s.Light ? "Light V19" : "V19", gaps = s.Gaps == 0 ? "no gaps" : s.Gaps == 1 ? "1 gap" : s.Gaps + " gaps";
         Footer.Text = engine.State != LiveState.On ? "Version " + Version + ", V19 model" :
             string.IsNullOrEmpty(s.Device) ? model + ", waiting for sound" : $"Delay {s.DelayMs:F0} ms, {gaps}, {model}, {s.Device}";
@@ -226,27 +236,43 @@ public partial class MainWindow : Window
 
     internal void Tick()
     {
-        if (!IsVisible) return;
+        if (!IsVisible && shown.Length > 0) return;                                        // the first time it fills the page before it is seen
+        Bars.Covered = Covered();
         Words();
         ProgramInfo[] list = engine.Programs.Where(p => p.Active || p.Skipped).ToArray();
         string now = engine.State + "\n" + string.Join("\n", list.Select(p => p.Exe + p.Active + p.Skipped + p.Blocked));
         if (now == shown) return;
         shown = now;
-        ProgramList.Children.Clear();
-        foreach (ProgramInfo p in list) ProgramList.Children.Add(Row(p));
-        ProgramHint.Text = engine.State != LiveState.On ? "Every program is cleaned. When UnTune is on you can leave out the ones you choose, such as a call." :
-            list.Length == 0 ? "Programs appear here when they play something." : "Switch a program off to hear it as it is.";
+        foreach (string gone in rows.Keys.Except(list.Select(p => p.Exe), StringComparer.OrdinalIgnoreCase).ToArray())
+        {
+            ProgramList.Children.Remove(rows[gone].Box);
+            rows.Remove(gone);
+        }
+        foreach (ProgramInfo p in list)
+        {
+            if (!rows.TryGetValue(p.Exe, out (CheckBox Box, TextBlock State) r))
+            {
+                rows[p.Exe] = r = Row(p);
+                ProgramList.Children.Add(r.Box);
+                Motion.Enter(r.Box, 0, 12, 320);
+            }
+            (r.Box.IsChecked, r.Box.IsEnabled) = (!p.Skipped, !p.Blocked);
+            Motion.Say(r.State, p.Blocked ? "Protected, plays as it is" : p.Skipped ? "Left as it is" : "Music removed");
+        }
+        Motion.Say(ProgramHint, engine.State != LiveState.On ? "Every program is cleaned. When UnTune is on you can leave out the ones you choose, such as a call." :
+            list.Length == 0 ? "Programs appear here when they play something." : "Switch a program off to hear it as it is.");
     }
 
-    private UIElement Row(ProgramInfo p)
+    private (CheckBox, TextBlock) Row(ProgramInfo p)
     {
         var line = new DockPanel();
-        line.Children.Add(new Image { Source = IconOf(p.Path), Width = 22, Height = 22, Margin = new Thickness(0, 0, 12, 0) });
+        line.Children.Add(new Image { Source = IconOf(p.Path), Width = 26, Height = 26, Margin = new Thickness(0, 0, 12, 0) });
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(new TextBlock { Style = (Style)FindResource("Base"), Text = p.Name, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
-        words.Children.Add(new TextBlock { Style = (Style)FindResource("Small"), FontSize = 12, LineHeight = 16, Text = p.Blocked ? "Protected, plays as it is" : p.Skipped ? "Left as it is" : "Music removed" });
+        words.Children.Add(new TextBlock { Style = (Style)FindResource("Heading"), Text = p.Name, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
+        var state = new TextBlock { Style = (Style)FindResource("Small"), FontSize = 13, LineHeight = 17 };
+        words.Children.Add(state);
         line.Children.Add(words);
-        var box = new CheckBox { Style = (Style)FindResource("Switch"), Content = line, IsChecked = !p.Skipped, IsEnabled = !p.Blocked, MinHeight = 46 };
+        var box = new CheckBox { Style = (Style)FindResource("Switch"), Content = line, MinHeight = 50 };
         AutomationProperties.SetName(box, "Remove the music of " + p.Name);
         box.Click += (_, _) =>
         {
@@ -254,7 +280,7 @@ public partial class MainWindow : Window
             Later();
             engine.Refresh();
         };
-        return box;
+        return (box, state);
     }
 
     private ImageSource? IconOf(string path)
@@ -277,24 +303,90 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ settings
     internal void Page(bool settings)
     {
-        if (settings) FillSettings();
-        SettingsPage.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
-        Home.Visibility = settings ? Visibility.Collapsed : Visibility.Visible;
+        if (settings == inSettings) return;
+        inSettings = settings;
+        if (settings)
+        {
+            FillSettings(false);
+            SettingsPage.ScrollToTop();
+        }
+        UIElement comes = settings ? SettingsPage : Home, goes = settings ? Home : SettingsPage;
+        comes.Visibility = Visibility.Visible;
+        (comes.IsHitTestVisible, goes.IsHitTestVisible) = (true, false);
+        Motion.Enter(comes, settings ? 48 : -24, 0, 320);
+        Motion.Place(goes).Go(TranslateTransform.XProperty, null, settings ? -24 : 48, 200);
+        goes.Go(OpacityProperty, null, 0, 140, null, () => { if (inSettings == settings) goes.Visibility = Visibility.Collapsed; });
         if (settings) Back.Focus();
         else SettingsButton.Focus();
+        Line();
     }
 
-    private void FillSettings()
+    /// <summary>A thin line under the title bar while the page goes under it.</summary>
+    private void Line() => TopLine.Go(OpacityProperty, null, (inSettings ? SettingsPage : HomePage).VerticalOffset > 1 ? 1 : 0, 160);
+
+    /// <summary>The other theme. A picture of the old one lies over the window and fades.</summary>
+    private void Paint()
     {
-        if (filling) return;
+        if (!Motion.Calm && IsVisible && Frame.ActualWidth > 0)
+        {
+            DpiScale d = VisualTreeHelper.GetDpi(this);
+            var b = new RenderTargetBitmap((int)Math.Round(Frame.ActualWidth * d.DpiScaleX), (int)Math.Round(Frame.ActualHeight * d.DpiScaleY), 96 * d.DpiScaleX, 96 * d.DpiScaleY, PixelFormats.Pbgra32);
+            b.Render(Frame);
+            Before.Source = b;
+            Before.Visibility = Visibility.Visible;
+            Before.Go(OpacityProperty, 1, 0, 280, null, () =>
+            {
+                if (Before.Source != b) return;
+                Before.Source = null;
+                Before.Visibility = Visibility.Collapsed;
+            });
+        }
+        set.Theme = Palette.Dark ? "light" : "dark";
+        Palette.Use(!Palette.Dark);
+        ThemeButton.Content = Palette.Dark ? "\uE706" : "\uE708";
+        ThemeButton.Go(Look.AngleProperty, -120, 0, 460, Motion.Spring);
+        Bars.Redraw();
+        Later();
+    }
+
+    private void MakeSettings()
+    {
+        Slide("Music removal", "100% is the voice alone. Lower it to let some of the music back in.", 0, 100, 5, () => set.Removal, v => set.Removal = v, v => v + "%");
+        Slide("Cleaner pauses", "Turns the last bit of music down while nobody speaks.", 0, 100, 5, () => set.Gaps, v => set.Gaps = v, v => v == 0 ? "Off" : v + "%");
+        Slide("Extra removal", "Takes out more, but the voice gets thinner.", 0, 100, 5, () => set.Strength, v => set.Strength = v, v => v == 0 ? "Off" : v + "%");
+        Slide("Voice volume", "", -12, 12, 1, () => set.Volume, v => set.Volume = v, v => (v > 0 ? "+" : "") + v + " dB");
+        Slide("Voice clarity", "Lifts the part of the voice that makes words easy to follow.", 0, 8, 1, () => set.Clarity, v => set.Clarity = v, v => v == 0 ? "Off" : "+" + v + " dB");
+        Slide("Bass cut", "Removes low rumble and leftover bass.", 0, 200, 10, () => set.LowCut, v => set.LowCut = v, v => v < 30 ? "Off" : "below " + v + " Hz");
+
+        string[] models = ["auto", "best", "light"];
+        foreach ((string id, string name) in models.Zip(new[] { "Automatic", "V19", "Light V19" }, (id, name) => (id, name)))
+            ModelChoice.Add(name, null, () =>
+            {
+                ModelChoice.Chosen = Array.IndexOf(models, set.Model = id);
+                Later();
+                engine.Refresh();
+            });
+        controls.Add(_ => ModelChoice.Chosen = Array.IndexOf(models, set.Model));
+
+        Switch("Open UnTune when Windows starts", () => set.StartWithWindows, on =>
+        {
+            set.StartWithWindows = on;
+            using RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (on) k.SetValue("UnTune", "\"" + Program.Exe + "\" --tray");
+            else k.DeleteValue("UnTune", false);
+        });
+        Switch("Start removing music as soon as it opens", () => set.StartLive, on => set.StartLive = on);
+        Switch("Keep going when the window is closed", () => set.CloseToTray, on => set.CloseToTray = on);
+        About.Text = $"UnTune {Version}. Made by Yusuf Yunus and Suhaib Adnaan at IIUM. The model, V19, runs on this PC, so your sound never leaves it.";
+        FillSettings(false);
+    }
+
+    private void FillSettings(bool travel)
+    {
         filling = true;
-        Sliders.Children.Clear();
-        Slide("Music removal", "100% is the voice alone. Lower it to let some of the music back in.", 0, 100, 5, set.Removal, v => set.Removal = v, v => v + "%");
-        Slide("Cleaner pauses", "Turns the last bit of music down while nobody speaks.", 0, 100, 5, set.Gaps, v => set.Gaps = v, v => v == 0 ? "Off" : v + "%");
-        Slide("Extra removal", "Takes out more, but the voice gets thinner.", 0, 100, 5, set.Strength, v => set.Strength = v, v => v == 0 ? "Off" : v + "%");
-        Slide("Voice volume", "", -12, 12, 1, set.Volume, v => set.Volume = v, v => (v > 0 ? "+" : "") + v + " dB");
-        Slide("Voice clarity", "Lifts the part of the voice that makes words easy to follow.", 0, 8, 1, set.Clarity, v => set.Clarity = v, v => v == 0 ? "Off" : "+" + v + " dB");
-        Slide("Bass cut", "Removes low rumble and leftover bass.", 0, 200, 10, set.LowCut, v => set.LowCut = v, v => v < 30 ? "Off" : "below " + v + " Hz");
+        foreach (Action<bool> show in controls) show(travel);
+        filling = false;
+        if (travel) return;
 
         Outputs.Children.Clear();
         List<(string Id, string Name)> found = [];
@@ -313,79 +405,67 @@ public partial class MainWindow : Window
             };
             Outputs.Children.Add(b);
         }
-
-        ModelChoice.Children.Clear();
-        foreach ((string id, string name) in new[] { ("auto", "Automatic"), ("best", "V19"), ("light", "Light V19") })
-        {
-            var b = new RadioButton { Style = (Style)FindResource("Segment"), Content = name, GroupName = "model", IsChecked = set.Model == id };
-            b.Click += (_, _) =>
-            {
-                set.Model = id;
-                Later();
-                engine.Refresh();
-            };
-            ModelChoice.Children.Add(b);
-        }
-
-        Switches.Children.Clear();
-        Switch("Open UnTune when Windows starts", set.StartWithWindows, on =>
-        {
-            set.StartWithWindows = on;
-            using RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (on) k.SetValue("UnTune", "\"" + Program.Exe + "\" --tray");
-            else k.DeleteValue("UnTune", false);
-        });
-        Switch("Start removing music as soon as it opens", set.StartLive, on => set.StartLive = on);
-        Switch("Keep going when the window is closed", set.CloseToTray, on => set.CloseToTray = on);
-        About.Text = $"UnTune {Version}. Made by Yusuf Yunus and Suhaib Adnaan at IIUM. The model, V19, runs on this PC, so your sound never leaves it.";
-        filling = false;
     }
 
-    private void Slide(string name, string about, int from, int to, int step, int value, Action<int> put, Func<int, string> say)
+    private void Slide(string name, string about, int from, int to, int step, Func<int> get, Action<int> put, Func<int, string> say)
     {
-        var head = new Grid { Margin = new Thickness(0, 14, 0, 0) };
-        head.Children.Add(new TextBlock { Style = (Style)FindResource("Heading"), FontSize = 14, Text = name });
-        var number = new TextBlock { Style = (Style)FindResource("Value"), Text = say(value) };
+        var head = new Grid { Margin = new Thickness(0, 16, 0, 0) };
+        head.Children.Add(new TextBlock { Style = (Style)FindResource("Heading"), Text = name });
+        var number = new TextBlock { Style = (Style)FindResource("Value"), Text = say(get()) };
         head.Children.Add(number);
-        var s = new Slider { Minimum = from, Maximum = to, TickFrequency = step, SmallChange = step, LargeChange = step * 2, Value = value };
+        var s = new Slider { Minimum = from, Maximum = to, TickFrequency = step, SmallChange = step, LargeChange = step * 2, Value = get() };
         AutomationProperties.SetName(s, name);
+        bool trip = false;
         s.ValueChanged += (_, e) =>
         {
             int v = (int)Math.Round(e.NewValue);
+            number.Text = say(trip ? get() : v);
+            if (filling || trip) return;
             put(v);
-            number.Text = say(v);
             Later();
             Render();
         };
+        controls.Add(travel =>
+        {
+            double was = s.Value, now = get();
+            if (was == now) return;
+            trip = travel && s.IsVisible && !Motion.Calm;
+            s.Value = now;
+            if (!trip) return;
+            var a = new System.Windows.Media.Animation.DoubleAnimation(was, now, TimeSpan.FromMilliseconds(360), System.Windows.Media.Animation.FillBehavior.Stop) { EasingFunction = Motion.Ease };
+            a.Completed += (_, _) => trip = false;
+            s.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, a);
+        });
         Sliders.Children.Add(head);
         Sliders.Children.Add(s);
         if (about.Length > 0) Sliders.Children.Add(new TextBlock { Style = (Style)FindResource("Small"), Text = about });
     }
 
-    private void Switch(string name, bool on, Action<bool> put)
+    private void Switch(string name, Func<bool> get, Action<bool> put)
     {
-        var b = new CheckBox { Style = (Style)FindResource("Switch"), Content = name, IsChecked = on };
+        var b = new CheckBox { Style = (Style)FindResource("Switch"), Content = name, IsChecked = get() };
         b.Click += (_, _) =>
         {
             put(b.IsChecked == true);
             Later();
         };
+        controls.Add(_ => b.IsChecked = get());
         Switches.Children.Add(b);
     }
 
-    private void Reset_Click(object sender, RoutedEventArgs e)
+    private void Recommended()
     {
         var fresh = new Settings();
         (set.Removal, set.Gaps, set.Strength, set.Volume, set.Clarity, set.LowCut) = (fresh.Removal, fresh.Gaps, fresh.Strength, fresh.Volume, fresh.Clarity, fresh.LowCut);
         Later();
-        FillSettings();
+        FillSettings(true);
         Render();
     }
 
     // ------------------------------------------------------------------ next to the clock
     private void SetupTray()
     {
-        var menu = new Forms.ContextMenuStrip();
+        Forms.ContextMenuStrip menu = TrayMenu.Make();
         trayPower.Click += (_, _) => Toggle();
         menu.Items.Add(trayPower);
         menu.Items.Add("Open UnTune", null, (_, _) => Appear());
@@ -405,9 +485,9 @@ public partial class MainWindow : Window
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             var grey = System.Drawing.Color.FromArgb(150, 160, 156);
-            using var u = new System.Drawing.Pen(on ? System.Drawing.Color.FromArgb(94, 234, 176) : grey, 7.4f)
+            using var u = new System.Drawing.Pen(on ? System.Drawing.Color.FromArgb(79, 232, 164) : grey, 7.4f)
             { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
-            using var piece = new System.Drawing.Pen(on ? System.Drawing.Color.FromArgb(255, 176, 46) : grey, 7.4f)
+            using var piece = new System.Drawing.Pen(on ? System.Drawing.Color.FromArgb(255, 171, 31) : grey, 7.4f)
             { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
             using var path = new System.Drawing.Drawing2D.GraphicsPath();
             path.AddLine(4.6f, 8.2f, 4.6f, 19.2f); path.AddArc(4.6f, 11f, 16.4f, 16.4f, 180, -180); path.AddLine(21f, 19.2f, 21f, 18.6f);
@@ -419,7 +499,29 @@ public partial class MainWindow : Window
         return icon;
     }
 
+    /// <summary>Is the window behind another one, or on another desktop? Then nobody sees the live picture, and it does not have to be drawn.</summary>
+    private bool Covered()
+    {
+        IntPtr me = new WindowInteropHelper(this).Handle;
+        bool Cloaked(IntPtr w) => DwmGetWindowAttribute(w, 14, out int c, 4) == 0 && c != 0;
+        if (Cloaked(me)) return true;
+        if (DwmGetWindowAttribute(me, 9, out Edges mine, 16) != 0) return false;
+        for (IntPtr w = GetWindow(me, 3); w != IntPtr.Zero; w = GetWindow(w, 3))
+        {
+            if (!IsWindowVisible(w) || IsIconic(w) || (GetWindowLong(w, -20) & 0x80020) != 0) continue;       // the last one: it can be seen through
+            if (DwmGetWindowAttribute(w, 9, out Edges its, 16) == 0 && its.L <= mine.L && its.T <= mine.T && its.R >= mine.R && its.B >= mine.B && !Cloaked(w)) return true;
+        }
+        return false;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Edges { public int L, T, R, B; }
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, int which);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int what);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window, int what, out int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr window, int what, out Edges value, int size);
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
-    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
+    [DllImport("dwmapi.dll")] internal static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
 }
