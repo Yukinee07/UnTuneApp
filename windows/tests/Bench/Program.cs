@@ -157,11 +157,11 @@ internal static unsafe class Program
         {
             case "--guard":
                 try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(); } catch (ArgumentException) { }
-                Thread.Sleep(300);
-                if (Journal.Open) Quiet.RestoreAll();
+                if (Journal.Open && Quiet.LookBack(() => !Journal.Open || Mutex.TryOpenExisting(@"Local\UnTune.Running", out _))) Journal.Done();
                 return 0;
             case "--restore":
                 Quiet.RestoreAll();
+                Journal.Done();
                 return 0;
             case "held":
                 Console.WriteLine("programs turned down (open, saved): " + Quiet.CountHeld() + ", journal open: " + Journal.Open);
@@ -314,7 +314,8 @@ internal static unsafe class Program
                 Thread.Sleep(1500);
                 Console.WriteLine("the player closed meanwhile: " + Quiet.CountHeld());
             }
-            Console.WriteLine("now the program is killed");
+            if (a.Contains("quit")) engine.Stop();
+            Console.WriteLine("now the program is gone");
             Process.GetCurrentProcess().Kill();
         }
         // The load is a separate, ordinary program. Inside this process it would inherit the high priority and stall the whole PC.

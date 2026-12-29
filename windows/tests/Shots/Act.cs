@@ -43,6 +43,32 @@ internal static partial class Program
 
     private static T Field<T>(object of, string name) => (T)of.GetType().GetField(name, Any)!.GetValue(of);
     private static string Sound => $"in {w.engine.Stats.InDb:F1} dB, voice {w.engine.Stats.OutDb:F1} dB, delay {w.engine.Stats.DelayMs:F0} ms, gaps {w.engine.Stats.Gaps}";
+
+    /// <summary>The balance of the player, as Windows has it. With a value: sets it.</summary>
+    private static string Balance(float[]? to = null)
+    {
+        CoreAudio.Enumerator().EnumAudioEndpoints(EDataFlow.Render, 1, out IMMDeviceCollection list);
+        list.GetCount(out int n);
+        for (int d = 0; d < n; d++)
+        {
+            list.Item(d, out IMMDevice device);
+            CoreAudio.Activate<IAudioSessionManager2>(device).GetSessionEnumerator(out IAudioSessionEnumerator all);
+            all.GetCount(out int k);
+            for (int i = 0; i < k; i++)
+            {
+                all.GetSession(i, out IAudioSessionControl2 c);
+                c.GetProcessId(out uint pid);
+                if (pid != player!.Id) continue;
+                var f = to ?? new float[2];
+                Guid me = Guid.Empty;
+                if (to != null) ((IChannelAudioVolume)c).SetAllVolumes(2, f, ref me);
+                else ((IChannelAudioVolume)c).GetAllVolumes(2, f);
+                return string.Join(" ", f.Select(x => x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+            }
+        }
+        return "no player";
+    }
+
     private static void Toggle(CheckBox b)
     {
         b.IsChecked = b.IsChecked != true;
@@ -177,9 +203,10 @@ internal static partial class Program
         Wait(500);
         Check("and it comes back", w.IsVisible && w.Headline.Text == "Removing the music");
         Press(w.Power);
-        Check("Stop, nothing to look back for", Until(() => w.engine.State == LiveState.Off) && !w.engine.LooksBack && Until(() => w.PowerText.Text == "Start") && Quiet.CountHeld() == (0, 0), w.Headline.Text + ", turned down " + Quiet.CountHeld());
+        Check("Stop", Until(() => w.engine.State == LiveState.Off) && Until(() => w.PowerText.Text == "Start") && Quiet.CountHeld() == (0, 0), w.Headline.Text + ", turned down " + Quiet.CountHeld());
         Wait(500);
         Check("the second key is gone", !w.Compare.IsVisible && w.Power.ActualWidth > 300);
+        Balance([1f, 0.4f]);
         SendMessage(new WindowInteropHelper(w).Handle, 0x0312, (IntPtr)1, IntPtr.Zero);
         Check("start again with the hotkey", Until(() => w.engine.State == LiveState.On && w.engine.Stats.Sound), Sound);
         Wait(1200);
@@ -189,17 +216,12 @@ internal static partial class Program
         Wait(500);
         Press(w.Power);
         Until(() => w.engine.State == LiveState.Off);
-        Check("and UnTune knows that it must look back", w.engine.LooksBack);
         Play();
         Wait(1800);
         Check("a program that closed while held is not quiet later", !player.HasExited && Quiet.CountHeld().Item1 == 0, "turned down " + Quiet.CountHeld());
-        using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset))
-        {
-            var time = Stopwatch.StartNew();
-            Check("quitting waits for that, and ends by itself", !UnTune.Program.Linger(() => w.engine.LooksBack, show) && time.Elapsed.TotalSeconds < 9, $"{time.Elapsed.TotalSeconds:F1} s more");
-            show.Set();
-            Check("opening UnTune again in that time is noticed", UnTune.Program.Linger(() => true, show));
-        }
+        Check("and it has its own balance", Balance() == "1 0.4", Balance());
+        Balance([1f, 1f]);
+        Check("the journal is closed when that is done", Journal.Open && Until(() => !Journal.Open, 12_000));
 
         Motion.Asked = true;
         w.Page(true);

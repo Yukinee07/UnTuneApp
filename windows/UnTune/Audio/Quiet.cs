@@ -260,22 +260,19 @@ internal sealed class Quiet : IDisposable
         return names.Distinct().ToArray();
     }
 
-    /// <summary>Puts every program back, also those that closed in the meantime. True when there were such programs.</summary>
-    public bool Release()
+    /// <summary>Puts every program back, also those that closed in the meantime. LookBack does the rest.</summary>
+    public void Release()
     {
         holding = false;
-        bool late = closed.Count > 0;
         foreach (Item i in items.Values)
         {
             float[] now = Read(i.Volume);
             if (now.Length == 0 || now.Any(IsHeld)) Write(i.Volume, i.Original);
-            if (i.Down && i.Control.GetState(out int state) >= 0 && state == 2) late = true;
             i.Down = false;
         }
         foreach (Item i in closed.Values) Write(i.Volume, i.Original);
         closed.Clear();
         RestoreAll();
-        return late;
     }
 
     public void Dispose()
@@ -291,11 +288,27 @@ internal sealed class Quiet : IDisposable
     {
         RestoreOpen();
         RestoreSaved();
-        Journal.Done();
     }
 
-    /// <summary>Only the programs that are open now.</summary>
-    public static void RestoreOpen()
+    /// <summary>
+    /// Windows needs about 5 s to store the level of a program that has closed. One that opens again before that is still turned down,
+    /// so this looks again for 8 s. The journal stays until then: if UnTune ends in between, its guard or the next start goes on.
+    /// </summary>
+    public static bool LookBack(Func<bool> leave)
+    {
+        RestoreSaved();
+        for (int i = 0; i < 20; i++)
+        {
+            if (leave()) return false;
+            RestoreOpen();
+            Thread.Sleep(400);
+        }
+        RestoreSaved();
+        return !leave();
+    }
+
+    /// <summary>Only the programs that are open now. It runs again and again on threads of its own, so whatever Windows answers must not end UnTune.</summary>
+    private static void RestoreOpen()
     {
         try
         {
@@ -316,7 +329,7 @@ internal sealed class Quiet : IDisposable
                 }
             }
         }
-        catch (Exception e) when (e is AudioException or COMException or InvalidCastException) { }
+        catch (Exception) { }                                               // no sound system at the moment, or a program that is just closing
     }
 
     // Windows keeps the levels of closed programs here. Value "4" is the balance: a header of 24 bytes, then one number per speaker.
@@ -345,8 +358,7 @@ internal sealed class Quiet : IDisposable
                 }
                 if (found) levels.SetValue("4", b, RegistryValueKind.Binary);
             }
-            catch (System.Security.SecurityException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (Exception) { }                                           // this one is locked or was just removed: go on with the next
         }
     }
 
