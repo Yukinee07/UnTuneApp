@@ -12,7 +12,7 @@
     <Platforms>x64</Platforms>
     <RootNamespace>UnTune</RootNamespace>
     <AssemblyName>UnTune</AssemblyName>
-    <Version>4.1.0</Version>
+    <Version>4.1.1</Version>
     <Product>UnTune</Product>
     <AssemblyTitle>UnTune</AssemblyTitle>
     <Authors>Yusuf Yunus, Suhaib Adnaan</Authors>

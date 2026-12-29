@@ -28,8 +28,6 @@ internal static class Program
             show.Set();                                                     // it is running already: bring its window to the front
             return 0;
         }
-        if (Journal.Open) Restore();                                        // the last time ended with a crash or a power cut
-        else Apart(Quiet.RestoreOpen);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/UnTune;component/UI/Theme.xaml") });
@@ -39,27 +37,13 @@ internal static class Program
             window.Fail(e.Exception);
             e.Handled = true;
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => { if (Journal.Open) Restore(); };
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => { if (Journal.Open) Apart(Quiet.RestoreAll); };
         app.SessionEnding += (_, _) => window.Quit();
-        RegisteredWaitHandle asked = ThreadPool.RegisterWaitForSingleObject(show, (_, _) => window.Dispatcher.BeginInvoke(new Action(window.Appear)), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(show, (_, _) => window.Dispatcher.BeginInvoke(new Action(window.Appear)), null, -1, false);
         ThreadPool.RegisterWaitForSingleObject(leave, (_, _) => window.Dispatcher.BeginInvoke(new Action(window.Quit)), null, -1, true);
+        window.engine.LookBack();                                           // a crash, a power cut, or UnTune was closed a moment ago
         window.Begin(args.Contains("--tray"));
-        int code = app.Run();
-        // The window is gone. A program that closed just before can open again and still be turned down, so stay a few seconds more.
-        asked.Unregister(null);
-        if (Linger(() => window.engine.LooksBack, show))
-        {
-            one.Dispose();                                                  // UnTune was opened again in these seconds: a new one takes over
-            Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = false })?.Dispose();
-        }
-        return code;
-    }
-
-    /// <summary>Waits while there is something left to do. True when UnTune is opened again in the meantime.</summary>
-    internal static bool Linger(Func<bool> busy, WaitHandle show)
-    {
-        while (busy()) if (show.WaitOne(200)) return true;
-        return false;
+        return app.Run();
     }
 
     internal static bool Running()
@@ -69,7 +53,7 @@ internal static class Program
         return true;
     }
 
-    /// <summary>Waits beside UnTune while it is on. If UnTune is gone without cleaning up, the guard puts the programs back.</summary>
+    /// <summary>Waits beside UnTune. When UnTune is gone, the guard puts back what is not back yet, unless a new UnTune does it.</summary>
     private static int Guard(int pid)
     {
         try
@@ -78,13 +62,14 @@ internal static class Program
             p.WaitForExit();
         }
         catch (ArgumentException) { }                                       // gone already
-        Thread.Sleep(200);
-        return Journal.Open && !Running() ? Restore() : 0;
+        Apart(() => { if (Journal.Open && Quiet.LookBack(() => !Journal.Open || Running())) Journal.Done(); });
+        return 0;
     }
 
     internal static int Restore()
     {
         Apart(Quiet.RestoreAll);
+        Journal.Done();
         return 0;
     }
 

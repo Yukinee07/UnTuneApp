@@ -53,7 +53,6 @@ internal static class Program
                 m.Dispose();
                 Thread.Sleep(100);
             }
-            Thread.Sleep(500);                                                                       // its guard closes a moment later
         }
         Directory.CreateDirectory(Folder);
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip")!)
@@ -99,9 +98,9 @@ internal static class Program
             {
                 return File.Create(path);
             }
-            catch (IOException) when (i < 20)
+            catch (IOException) when (i < 80)
             {
-                Thread.Sleep(150);                                                                   // still held by the version that is closing
+                Thread.Sleep(150);                                                                   // still held by the guard of the version that is closing, 9 s at most
             }
         }
     }

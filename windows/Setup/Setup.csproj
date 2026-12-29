@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><Nullable>enable</Nullable><UseWPF>true</UseWPF>
-    <ImplicitUsings>disable</ImplicitUsings><AssemblyName>UnTune-Setup</AssemblyName><RootNamespace>UnTune.Setup</RootNamespace><Version>4.1.0</Version>
+    <ImplicitUsings>disable</ImplicitUsings><AssemblyName>UnTune-Setup</AssemblyName><RootNamespace>UnTune.Setup</RootNamespace><Version>4.1.1</Version>
     <Product>UnTune</Product><AssemblyTitle>UnTune installer</AssemblyTitle><Authors>Yusuf Yunus, Suhaib Adnaan</Authors><DebugType>none</DebugType>
     <ApplicationIcon>../UnTune/Assets/untune.ico</ApplicationIcon><ApplicationManifest>../UnTune/app.manifest</ApplicationManifest>
   </PropertyGroup>
