@@ -105,7 +105,7 @@
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; this.look = null; }
       const css = this.look ? null : getComputedStyle(c), side = css ? (this.side = (parseFloat(css.getPropertyValue("--in")) || 0) * dpr) : this.side;
       const step = (W - 2 * side) / N, w = Math.max(3, Math.round(step * 0.66)), half = w >> 1, floor = H - Math.round(w * 0.55), high = (H - w) * 0.8;
-      if (css) { const v = (n, m) => css.getPropertyValue(n) || css.getPropertyValue(m); this.look = { mint: piece(v("--p-mint", "--mint"), w), gold: piece(v("--p-gold", "--gold"), w), rest: piece(v("--p-rest", "--rest"), w), shadow: shadow(w) }; }
+      if (css) { const v = (n) => piece(css.getPropertyValue(n), w); this.look = { mint: v("--p-mint"), gold: v("--p-gold"), rest: v("--p-rest"), shadow: shadow(w) }; }
       const { mint, gold, rest, shadow: dark } = this.look, dt = Math.min(0.05, (now - this.last) / 1000) || 0.016, still = this.still.matches; this.last = now;
       const quiet = now - this.seen > 700;
       let busy = this.chips.length > 0;

@@ -22,7 +22,7 @@ internal static class Palette
         ["Edge"] = ("#2FA679", "#054F33"), ["EdgeQuiet"] = ("#06241C", "#9FCFB8"), ["EdgeGroove"] = ("#06241C", "#86BDA3"),
         ["PMint"] = ("#4FE8A4", "#12B878"), ["PGold"] = ("#FFAB1F", "#FF9D0A"), ["PRest"] = ("#2C7A63", "#96CBB2"), ["Knob"] = ("#F6FFFA", "#FFFFFF"), ["KnobEdge"] = ("#8FC3AD", "#6FAE92"),
         // light and shade, see-through
-        ["Shine"] = ("#6BFFFFFF", "#4DFFFFFF"), ["ShineQuiet"] = ("#17FFFFFF", "#FFFFFFFF"), ["Gloss"] = ("#80FFFFFF", "#80FFFFFF"), ["Drop"] = ("#4D00140E", "#33064630"),
+        ["Shine"] = ("#6BFFFFFF", "#4DFFFFFF"), ["ShineQuiet"] = ("#17FFFFFF", "#FFFFFFFF"), ["Drop"] = ("#4D00140E", "#33064630"),
         ["WellTop"] = ("#4D000000", "#33064630"), ["WellLow"] = ("#0DFFFFFF", "#BFFFFFFF"), ["GrooveTop"] = ("#42000000", "#42000000"), ["Hover"] = ("#1AF1FBF5", "#1A06281E"),
     };
 
