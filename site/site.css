@@ -1,20 +1,14 @@
-/* The page with all four apps. Buttons and the flat picture of the sound come from theme.css and untune-bars.js (shared).
- * The 3D scene (src/scene.js) reads its colours here: --p-... are the pieces. */
-/* Google Sans Flex, SIL Open Font License 1.1: one family, with round ends like the tube of the logo for everything large */
-@font-face { font-family: Flex; src: url(fonts/flex.woff2) format("woff2"); font-weight: 200 900; font-stretch: 100% 120%; font-display: swap; }
-:root { --ground: #0b3a2e; --surface: #11493a; --sunken: #072a21; --raised: #1c6551; --line: #1f5f4d; --ink: #f1fbf5; --muted: #b3d6c7; --mint: #74f2bb; --mint-text: #8df6c8; --on-mint: #04251b; --gold: #ffb733; --rest: #2b6b58; --edge: #2fa679; --edge-quiet: #06241c;
-  --p-mint: #4fe8a4; --p-gold: #ffab1f; --p-shell: #dff5ea; --p-glass: #06271e; --p-paper: #f4fff9; --p-dim: #2c7a63; --p-ocean: #cfeadd; --p-shadow: .42; --p-room: .62; }
-:root[data-shown="light"] { --ground: #cfeede; --surface: #e9f8f1; --sunken: #b4ddc9; --raised: #fff; --line: #a5d4be; --ink: #06281e; --muted: #2c5647; --mint: #0a7f55; --mint-text: #076b47; --on-mint: #fff; --gold: #f39a00; --rest: #9ccdb6; --edge: #054f33; --edge-quiet: #9fcfb8;
-  --p-mint: #12b878; --p-gold: #ff9d0a; --p-shell: #0d4a3a; --p-glass: #06271e; --p-paper: #ffffff; --p-dim: #8cc4ab; --p-ocean: #0d5a45; --p-shadow: .2; --p-room: .8; }
+/* The page with all four apps. Font, colours, buttons and the flat picture of the sound come from theme.css and untune-bars.js (shared).
+ * The 3D scene (src/scene.js) reads its colours from both: --p-... are the pieces. */
+:root { --p-shell: #dff5ea; --p-glass: #06271e; --p-paper: #f4fff9; --p-dim: #2c7a63; --p-ocean: #cfeadd; --p-shadow: .42; --p-room: .62; }
+:root[data-shown="light"] { --p-shell: #0d4a3a; --p-glass: #06271e; --p-paper: #ffffff; --p-dim: #8cc4ab; --p-ocean: #0d5a45; --p-shadow: .2; --p-room: .8; }
 /* the space at both sides: the page stays in the middle of a wide screen */
 :root { --side: max(clamp(20px, 4vw, 64px), calc((100% - 1560px) / 2)); }
 html { scroll-behavior: smooth; }
 body { font: 17px/1.55 Flex, system-ui, sans-serif; background: var(--ground); transition: background-color 500ms; overflow-x: clip; }
-h1, h2, h3, .brand { font-family: Flex, system-ui, sans-serif; font-weight: 780; font-variation-settings: "wdth" 110, "ROND" 100; letter-spacing: -.022em; }
 a { color: var(--mint-text); text-underline-offset: 3px; }
 .small { font-size: 14px; }
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.i-sun { display: none; } :root[data-shown="dark"] .i-sun { display: block; } :root[data-shown="dark"] .i-moon { display: none; }
 
 /* the scene stays behind the words until the footer pushes it up */
 .back { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
@@ -48,10 +42,7 @@ h2 .c, h3 .c { display: inline-block; transform-origin: 50% 90%; transition: tra
 .wait h2 .c, .wait h3 .c { transform: rotateX(-100deg) translateY(.5em) scaleY(.4); opacity: 0; }
 .w { display: inline-block; white-space: nowrap; perspective: 500px; }
 
-.btn { min-height: 54px; padding: 0 22px; font-size: 17px; font-weight: 700; border: 0; border-radius: 16px; box-shadow: 0 7px 0 var(--edge), 0 14px 22px rgba(0, 20, 14, .28); transition: transform 130ms cubic-bezier(.2, .7, .2, 1), box-shadow 130ms cubic-bezier(.2, .7, .2, 1), filter 160ms; white-space: nowrap; }
-.btn:hover { transform: translateY(-2px); box-shadow: 0 9px 0 var(--edge), 0 18px 26px rgba(0, 20, 14, .3); }
-.btn:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--edge), 0 3px 8px rgba(0, 20, 14, .3); }
-.btn.quiet { background: var(--surface); color: var(--ink); --edge: var(--edge-quiet); } .btn.quiet:hover { background: var(--raised); }
+.btn { --h: 7px; min-height: 54px; padding: 0 22px; }
 .act { display: flex; flex-wrap: wrap; gap: 20px 16px; margin-top: 30px !important; max-width: none !important; }
 article .btn { margin-top: 26px; }
 .panel .btn + .small { margin-top: 22px; }
@@ -69,19 +60,13 @@ h1 { font-size: clamp(42px, 5.5vw, 104px); line-height: .98; white-space: nowrap
 .hero .panel .act { margin-top: 36px !important; }
 .demo { width: min(100%, 430px); margin-top: 48px; }
 .listen { display: flex; align-items: center; gap: 16px; }
-.seg { background: var(--sunken); border-radius: 16px; padding: 5px; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .16); }
 .listen .seg { flex: 1; } .listen .seg button { min-height: 48px; font-size: 16px; font-weight: 700; border-radius: 12px; }
-.seg button[aria-pressed="true"] { box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
-.play { flex: none; width: 68px; height: 62px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: #2b1a00; box-shadow: 0 7px 0 #b87400, 0 14px 22px rgba(0, 20, 14, .3); transition: transform 130ms, box-shadow 130ms; }
-.play:hover { transform: translateY(-2px); box-shadow: 0 9px 0 #b87400, 0 18px 26px rgba(0, 20, 14, .3); }
-.play:active { transform: translateY(6px); box-shadow: 0 1px 0 #b87400, 0 3px 8px rgba(0, 20, 14, .3); }
-.play svg { width: 30px; height: 30px; fill: currentColor; }
-.play .i-pause, .play.on .i-play { display: none; } .play.on .i-pause { display: block; }
+.play { --h: 7px; width: 68px; height: 62px; }
 .demo .small { margin-top: 20px; color: var(--muted); }
 #bars { height: 200px; margin-bottom: 22px; }
 
 article.here h3::after { content: "For this device"; display: block; margin-top: 12px; font: 650 16px/1.3 Flex, system-ui, sans-serif; letter-spacing: 0; color: var(--mint-text); }
-details { margin-top: 10px; }
+details { margin-top: 10px; padding: 0; border: 0; }
 summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 8px; height: 8px; margin: -3px 0 0 12px; border: solid var(--gold); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); transition: transform 260ms cubic-bezier(.3, 1.9, .5, 1); }
