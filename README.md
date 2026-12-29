@@ -57,4 +57,4 @@ The scores are from the full-precision models. What still gets through: music th
 
 A final year project at the International Islamic University Malaysia (IIUM) by **Yusuf Yunus** and **Suhaib Adnaan**, supervised by Asst. Prof. Dr. Sharyar Wani.
 
-The models were trained on MUSDB18-HQ, VCTK, EARS and FMA. Parts of this data allow only non-commercial use, so please use the models for study and personal use only. The apps contain [ONNX Runtime](https://onnxruntime.ai) (MIT License) and the page contains [three.js](https://threejs.org) (MIT License).
+The models were trained on MUSDB18-HQ, VCTK, EARS and FMA. Parts of this data allow only non-commercial use, so please use the models for study and personal use only. The apps contain [ONNX Runtime](https://onnxruntime.ai) (MIT License) and the page contains [three.js](https://threejs.org) (MIT License). The letters are [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex) (SIL Open Font License, [`shared/fonts/`](shared/fonts)).
