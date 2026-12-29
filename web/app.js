@@ -19,7 +19,7 @@
     choose(box, value, pick) {
       const show = (v) => { for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.id === v)); };
       box.addEventListener("click", (e) => { const id = e.target.dataset.id; if (id) { show(id); pick(id); } });
-      show(value);
+      show(value); UnTune.motion.glide(box);
       return show;
     },
   };
@@ -39,11 +39,13 @@
   const names = ["live", "file"];
   App.tab = "live";
   App.showTab = (name) => {
+    document.querySelector(".stage").dataset.from = names.indexOf(name) < names.indexOf(App.tab) ? "left" : "right";      // the side it comes in from
     App.tab = name;
     for (const n of names) { $("tab-" + n).setAttribute("aria-selected", String(n === name)); $("tab-" + n).tabIndex = n === name ? 0 : -1; $("pane-" + n).hidden = n !== name; }
     $("modelBox").hidden = name === "file";
     document.dispatchEvent(new CustomEvent("untune-tab", { detail: name }));
   };
+  UnTune.motion.glide(document.querySelector(".tabs"));
   for (const n of names) $("tab-" + n).onclick = () => App.showTab(n);
   document.querySelector(".tabs").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -54,7 +56,7 @@
   // ---- light and dark
   const device = matchMedia("(prefers-color-scheme: dark)");
   const paint = () => { const dark = untuneTheme(store.get("untune.theme")); if (isApp) App.native("bars", { dark }).catch(() => {}); document.dispatchEvent(new Event("untune-theme")); };
-  $("theme").onclick = () => { store.set("untune.theme", document.documentElement.dataset.shown === "dark" ? "light" : "dark"); paint(); };
+  $("theme").onclick = () => { store.set("untune.theme", document.documentElement.dataset.shown === "dark" ? "light" : "dark"); UnTune.motion.reveal($("theme"), paint); };
   device.addEventListener("change", paint);
   if (isApp) paint();
 

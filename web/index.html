@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1110">
+<meta name="theme-color" content="#0b3a2e">
 <title>UnTune: keep the voice, lose the music</title>
 <meta name="description" content="UnTune takes the music out of videos and audio and keeps the voice. It runs on your own device. Nothing is uploaded.">
 <script>
@@ -12,7 +12,7 @@ window.untuneTheme = function (t) {
   var root = document.documentElement, dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
   if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
   root.setAttribute("data-shown", dark ? "dark" : "light");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#10201b" : "#e4f3ec";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0f4a3a" : "#dff5ea";
   return dark;
 };
 try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { window.untuneTheme(); }
@@ -20,6 +20,7 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon48.png?v=2">
 <link rel="apple-touch-icon" href="icons/icon192.png?v=2">
+<link rel="preload" href="fonts/flex.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -31,7 +32,7 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
 </svg>
 
 <header class="top">
-  <span class="brand"><img src="icons/icon48.png?v=2" alt="" width="28" height="28">UnTune</span>
+  <span class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><path class="u" d="M130 145V283a100 100 0 0 0 200 0V277"/><path class="g" d="M112 140V283a118 118 0 0 0 26 74"/><g class="p"><rect x="330" y="79" width="92" height="128" rx="46"/><path d="M360 122V160"/></g></svg>UnTune</span>
   <nav class="seg tabs" role="tablist" aria-label="What to clean">
     <button role="tab" type="button" id="tab-live" aria-selected="true" aria-controls="pane-live">Live</button>
     <button role="tab" type="button" id="tab-file" aria-selected="false" aria-controls="pane-file" tabindex="-1">A file</button>
@@ -46,13 +47,13 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
   <div class="stage">
     <!-- Live -->
     <section id="pane-live" role="tabpanel" aria-labelledby="tab-live">
-      <canvas class="bars" id="bars" role="img" aria-label="Live picture: gold is music that is taken out, mint is voice that stays"></canvas>
-      <div class="legend"><span>Music, taken out</span><span>Voice, kept</span></div>
+      <div class="tray"><canvas class="bars" id="bars" role="img" aria-label="Live picture: gold is music that is taken out, mint is voice that stays"></canvas>
+        <div class="legend"><span>Music, taken out</span><span>Voice, kept</span></div></div>
 
       <div class="say" aria-live="polite"><h1 id="title">Keep the voice, lose the music</h1><p id="detail"></p></div>
 
       <div class="seg" id="source" role="group" aria-label="What UnTune listens to" hidden><button type="button" data-id="tab">A browser tab</button><button type="button" data-id="mic">The microphone</button></div>
-      <div class="go"><button class="btn" id="go" type="button">Start</button><button class="btn quiet" id="compare" type="button" hidden>Hold for original</button></div>
+      <div class="go"><button class="btn" id="go" type="button"><span>Start</span></button><button class="btn quiet" id="compare" type="button" hidden>Hold for original</button></div>
       <div class="note" id="note" role="status" hidden><b id="noteTitle"></b><span id="noteText"></span><ol id="noteSteps" hidden></ol></div>
 
       <div class="app-only" id="phone" hidden>
@@ -66,7 +67,7 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
     <!-- A file: one of three states on data-state: home, work, result -->
     <section id="pane-file" role="tabpanel" aria-labelledby="tab-file" data-state="home" hidden>
       <div id="home">
-        <label class="pick" id="pick"><input type="file" id="file" accept="video/*,audio/*"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><b>Choose a video or audio file</b><span class="small" id="pickHint">or drop it here</span></label>
+        <label class="pick" id="pick"><input type="file" id="file" accept="video/*,audio/*"><span class="up"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></span><b>Choose a video or audio file</b><span class="small" id="pickHint">or drop it here</span></label>
         <div class="note" id="error" role="alert" hidden><b id="errorTitle"></b><span id="errorText"></span></div>
         <div class="say"><h1>Clean a file</h1><p>UnTune takes the music out and gives you the voice to play, save or share. The file stays on this device.</p></div>
         <div class="seg" id="quality" role="group" aria-label="Quality"><button type="button" data-id="best">Best (V19)</button><button type="button" data-id="light">Fast (Light V19)</button></div>
@@ -87,7 +88,7 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
       <div id="result">
         <div class="screen" id="screen"><video id="video" playsinline muted preload="auto" disablepictureinpicture></video></div>
         <p class="fname" id="rname"></p>
-        <div class="wave"><canvas id="waveCanvas" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position"></div>
+        <div class="wave tray"><canvas id="waveCanvas" aria-hidden="true"></canvas><input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position"></div>
         <p class="two small times"><span id="tNow">0:00</span><span id="tDur">0:00</span></p>
         <div class="transport">
           <button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" class="i-play" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg viewBox="0 0 24 24" class="i-pause" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
@@ -128,6 +129,7 @@ try { window.untuneTheme(localStorage.getItem("untune.theme")); } catch (e) { wi
 
 <footer class="small"><span id="where">Runs on this device. Nothing is uploaded.</span><span id="offline"></span><a class="web-only" href="../">All UnTune apps</a></footer>
 
+<script src="untune-motion.js" defer></script>
 <script src="untune-live.js" defer></script>
 <script src="untune-bars.js" defer></script>
 <script src="untune-controls.js" defer></script>

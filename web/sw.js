@@ -1,11 +1,11 @@
 /* UnTune service worker: keeps every app file (page, engine, WebAssembly runtime, model) in the
  * Cache Storage so the app opens and works with no network, and receives files shared to UnTune
  * from other apps (manifest share_target, POST ./share-target). Bump VERSION after changing files. */
-const VERSION = "untune-2.1.1";
+const VERSION = "untune-2.2.0";
 const SHARED = "untune-shared";
 const FILES = [
-  "./", "index.html", "theme.css", "app.css", "app.js", "live.js", "file.js", "file-worker.js", "manifest.webmanifest",
-  "untune-runtime.js", "untune-live.js", "untune-worker.js", "untune-worklet.js", "untune-bars.js", "untune-controls.js",
+  "./", "index.html", "theme.css", "grain.png", "fonts/flex.woff2", "app.css", "app.js", "live.js", "file.js", "file-worker.js", "manifest.webmanifest",
+  "untune-runtime.js", "untune-motion.js", "untune-live.js", "untune-worker.js", "untune-worklet.js", "untune-bars.js", "untune-controls.js",
   "lib/ort.wasm.min.js", "lib/ort-wasm-simd-threaded.mjs", "lib/ort-wasm-simd-threaded.wasm",
   "model/untune_v19_core_int8.onnx", "model/untune_v19_core_int8.json",
   "model/untune_light_v19_int8.onnx", "model/untune_light_v19_int8.json",
