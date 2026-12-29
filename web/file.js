@@ -174,13 +174,13 @@
     return { input: hp, output: g, apply };
   }
 
-  // ---- the two waveforms: gold is the whole sound, mint is the voice inside it
+  // ---- the two waveforms, in the pieces of the live picture: gold is the whole sound, mint is the voice inside it. What was played is lit
   class Wave {
     constructor(canvas, orig, voice) {
-      this.c = canvas; this.p = 0; this.mix = 1;
+      this.c = canvas; this.p = 0;
       const N = 480, all = Wave.peaks(orig, N), v = Wave.peaks(voice, N), top = Math.max(1e-6, ...all);
       this.all = all.map((x) => Math.min(1, x / top)); this.voice = v.map((x, i) => Math.min(this.all[i], x / top));
-      this.paint = () => { const s = getComputedStyle(document.documentElement); this.mint = s.getPropertyValue("--mint"); this.gold = s.getPropertyValue("--gold"); this.draw(); };
+      this.paint = () => { this.w = 0; this.draw(); };
       (this.size = new ResizeObserver(() => this.draw())).observe(canvas);
       document.addEventListener("untune-theme", this.paint); this.paint();
     }
@@ -189,20 +189,30 @@
       for (let i = 0; i < N; i++) { let m = 0; for (let j = Math.floor((i * n) / N), e = Math.floor(((i + 1) * n) / N); j < e; j += step) m = Math.max(m, Math.abs(a[j] + b[j]) / 2); out.push(m); }
       return out;
     }
-    draw() {
-      const c = this.c, d = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight, g = c.getContext("2d");
-      if (!W || !H) return;
-      if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
-      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-      const n = Math.floor((W + 2) / 5), N = this.all.length, tall = (x) => Math.max(3, Math.pow(x, 0.7) * (H - 2));
-      for (let i = 0; i < n; i++) {
+    /** Both states of the whole row are painted once, a frame then copies them and only draws the pieces at the playing position. */
+    layers(W, H, d) {
+      const s = getComputedStyle(this.c), mint = UnTune.piece(s.getPropertyValue("--p-mint"), this.w), gold = UnTune.piece(s.getPropertyValue("--p-gold"), this.w), N = this.all.length;
+      this.n = Math.floor((W + this.step - this.w) / this.step); this.left = Math.round((W - (this.n - 1) * this.step - this.w) / 2);
+      const tall = (x) => Math.max(this.w, Math.round(Math.pow(x, 0.7) * H * 0.86));
+      this.bar = (g, i, big) => {
         let a = 0, v = 0;
-        for (let j = Math.floor((i * N) / n), e = Math.max(j + 1, Math.floor(((i + 1) * N) / n)); j < e; j++) { a = Math.max(a, this.all[j]); v = Math.max(v, this.voice[j]); }
-        const bar = (h, col, alpha) => { g.globalAlpha = alpha; g.fillStyle = col; g.beginPath(); g.roundRect(i * 5, (H - h) / 2, 3, h, 1.5); g.fill(); };
-        const past = i * 5 + 1.5 <= this.p * W ? 1 : 0.55;
-        bar(tall(a), this.gold, past * (this.voiceOnly ? 0.4 : 1)); bar(tall(v), this.mint, past);
-      }
-      g.globalAlpha = 1;
+        for (let j = Math.floor((i * N) / this.n), e = Math.max(j + 1, Math.floor(((i + 1) * N) / this.n)); j < e; j++) { a = Math.max(a, this.all[j]); v = Math.max(v, this.voice[j]); }
+        const x = this.left + i * this.step, h = Math.min(H, Math.round(tall(v) * big)), t = Math.min(H, Math.round(tall(a) * big)), up = (t - h) >> 1, gap = Math.round(1.5 * d);
+        if (up > this.w * 0.5 + gap) { const m = up - gap, was = g.globalAlpha; if (this.only) g.globalAlpha = was * 0.35; UnTune.put(g, gold, x, (H - t) >> 1, m); UnTune.put(g, gold, x, ((H + h) >> 1) + gap, m); g.globalAlpha = was; }      // only the voice is heard: the gold is faint
+        UnTune.put(g, mint, x, (H - h) >> 1, h);
+      };
+      this.lit = document.createElement("canvas"); this.lit.width = W; this.lit.height = H;
+      const g = this.lit.getContext("2d"); for (let i = 0; i < this.n; i++) this.bar(g, i, 1);
+    }
+    draw() {
+      const c = this.c, d = Math.min(2.5, devicePixelRatio || 1), W = Math.round(c.clientWidth * d), H = Math.round(c.clientHeight * d), g = c.getContext("2d");
+      if (!W || !H) return;
+      if (c.width !== W || c.height !== H || !this.w) { c.width = W; c.height = H; this.w = Math.round(5 * d); this.step = Math.round(8 * d); this.layers(W, H, d); }
+      const at = Math.round(this.p * W), now = Math.min(this.n - 1, Math.floor(this.p * this.n)), near = this.p > 0 && this.p < 1 ? 3 : -1, from = this.left + (now - near) * this.step - ((this.step - this.w) >> 1), to = from + (2 * near + 1) * this.step;
+      g.clearRect(0, 0, W, H);
+      g.globalAlpha = 0.38; g.drawImage(this.lit, 0, 0); g.globalAlpha = 1;
+      if (at > 0) { g.clearRect(0, 0, at, H); g.drawImage(this.lit, 0, 0, at, H, 0, 0, at, H); }
+      if (near > 0) { g.clearRect(from, 0, to - from, H); for (let i = Math.max(0, now - near); i <= Math.min(this.n - 1, now + near); i++) { const far = Math.abs(i + 0.5 - this.p * this.n); g.globalAlpha = i <= now ? 1 : 0.38; this.bar(g, i, 1 + 0.26 * Math.max(0, 1 - far / near)); } g.globalAlpha = 1; }
     }
     destroy() { this.size.disconnect(); document.removeEventListener("untune-theme", this.paint); }
   }
@@ -225,7 +235,7 @@
     hear(what) {
       const t = this.c.currentTime, w = App.settings.removal / 100, v = what === "voice", to = (g, x) => g.gain.setTargetAtTime(x, t, 0.01);
       to(this.g.out, v ? 1 : 0); to(this.g.orig, v ? 0 : 1); to(this.g.voice, w); to(this.g.rest, 1 - w);
-      this.tone.apply(); this.wave.voiceOnly = v; this.wave.draw();
+      this.tone.apply(); if (this.wave.only !== v) { this.wave.only = v; this.wave.paint(); }
     }
     sources(on) {
       for (const s of this.srcs) { try { s.stop(); } catch (e) { /* not started */ } s.disconnect(); }
@@ -272,7 +282,7 @@
     if (player) player.hear(hear);
     $("redo").hidden = !(result && (result.strength !== all.strength || result.gaps !== all.gaps));
   });
-  document.addEventListener("untune-tab", (e) => { if (e.detail === "live" && player) player.pause(); if (e.detail === "file" && !isApp) getWorker(); });
+  document.addEventListener("untune-tab", (e) => { if (e.detail === "live" && player) player.pause(); if (e.detail === "file" && !isApp) setTimeout(getWorker, 400); });       // after the pane has come in
 
   // ---- save and share. What is saved is what is heard.
   async function wav() {

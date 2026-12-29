@@ -3,12 +3,11 @@
 (function () {
   "use strict";
   const { $, isApp, store } = App;
-  const bars = new UnTune.Bars($("bars"));
+  const bars = new UnTune.Bars($("bars"), { hello: true }), words = UnTune.motion.say;
   let original = false, busy = "", stats = null, on = false, quiet = 0;
 
   function say(title, detail) {
-    if ($("title").textContent !== title) $("title").textContent = title;
-    if ($("detail").textContent !== detail) $("detail").textContent = detail;
+    words($("title"), title); words($("detail"), detail);
   }
   function note(title, text, steps) {
     $("noteTitle").textContent = title || ""; $("noteText").textContent = text || ""; $("note").hidden = !title;
@@ -16,10 +15,10 @@
     $("noteSteps").hidden = !steps;
   }
   function buttons(label, running) {
-    $("go").textContent = label; $("go").classList.toggle("quiet", running); $("go").disabled = !!busy; $("compare").hidden = !running;
+    words($("go").firstElementChild, label); $("go").classList.toggle("quiet", running); $("go").disabled = !!busy; $("compare").hidden = !running;
   }
   let hold = () => {};
-  const press = (v) => { if (original !== v) { original = v; hold(v); } };
+  const press = (v) => { if (original !== v) { original = v; bars.hold(v); UnTune.motion.whole(v); hold(v); } };
   $("compare").onpointerdown = (e) => { try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } press(true); };
   $("compare").onpointerup = $("compare").onpointercancel = $("compare").onblur = () => press(false);
   $("compare").onkeydown = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); press(true); } };
@@ -41,6 +40,7 @@
 
   function show() {
     const tab = source === "tab";
+    bars.wait(on && !busy && !!(stats && stats.silent));
     if (busy) { say("Getting ready", busy); return buttons("Starting", false); }
     if (on) {
       if (original) say("This is the original", "Let go to hear the voice alone.");
@@ -134,6 +134,7 @@
 
     function show() {
       const r = running() && !busy;
+      bars.wait(r && s.state === "waiting");
       if (busy) say("Getting ready", busy);
       else if (r && original) say("This is the original", "Let go to hear the voice alone.");
       else if (s.state === "starting") say("Getting ready", "Checking how fast this phone is. This takes a few seconds.");
