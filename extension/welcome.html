@@ -2,18 +2,20 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UnTune is ready</title>
 <script src="theme.js"></script><link rel="stylesheet" href="theme.css"><link rel="icon" href="icons/icon48.png">
 <style>
-  main { max-width: 620px; margin: 0 auto; padding: 72px 24px 80px; }
-  main > img { width: 56px; border-radius: 13px; }
-  h1 { font-size: 38px; line-height: 1.12; margin: 22px 0 10px; }
-  .lede { font-size: 18px; color: var(--muted); }
-  ol { list-style: none; margin: 40px 0; padding: 0; counter-reset: n; }
-  li { position: relative; padding: 0 0 26px 52px; counter-increment: n; }
-  li::before { content: counter(n); position: absolute; left: 0; top: -2px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--mint-text); font-weight: 650; }
-  li b { display: block; font-size: 17px; }
+  main { max-width: 680px; margin: 0 auto; padding: 64px 24px 80px; }
+  main > img { display: block; width: 104px; margin-left: -4px; animation: pop 620ms var(--spring) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(26px) scale(.6) rotate(-10deg); } }
+  h1 { font-size: 46px; line-height: 1.02; margin: 24px 0 12px; }
+  .lede { font-size: 19px; color: var(--muted); max-width: 40ch; }
+  ol { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 20px; counter-reset: n; }
+  li { position: relative; padding: 18px 22px 20px 82px; border-radius: 22px; counter-increment: n; background: linear-gradient(color-mix(in srgb, var(--raised) 50%, transparent), transparent 90px) var(--surface); box-shadow: inset 0 1.5px 0 var(--shine-quiet), 0 6px 0 var(--edge-quiet), 0 16px 26px var(--drop); }
+  li::before { content: counter(n); position: absolute; left: 20px; top: 17px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .75), transparent 40%), var(--p-mint); color: #04251b; font-weight: 800; font-size: 19px; box-shadow: inset 0 -4px 6px rgba(0, 20, 14, .25), 0 3px 0 var(--edge-quiet); }
+  li:last-child::before { background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .75), transparent 40%), var(--p-gold); color: #2b1a00; }
+  li b { display: block; font-size: 19px; font-weight: 700; }
   li span, dd { color: var(--muted); }
-  h2 { font-size: 21px; margin: 44px 0 14px; }
-  dt { font-weight: 650; margin-top: 16px; } dd { margin: 2px 0 0; }
-  kbd { padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: inherit; font-size: 13px; color: var(--ink); }
+  h2 { font-size: 28px; margin: 56px 0 10px; }
+  dl { margin: 0; } dt { font-weight: 700; font-size: 18px; margin-top: 20px; } dd { margin: 3px 0 0; max-width: 62ch; }
+  kbd { display: inline-block; padding: 0 9px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 1px 0 var(--shine-quiet), 0 3px 0 var(--edge-quiet); font: inherit; font-size: 14px; font-weight: 650; color: var(--ink); }
 </style></head>
 <body><main>
   <img src="icons/icon128.png" alt="">
