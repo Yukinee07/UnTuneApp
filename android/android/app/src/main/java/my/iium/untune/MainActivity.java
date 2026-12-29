@@ -18,5 +18,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UnTuneSavePlugin.class);
         registerPlugin(UnTuneLivePlugin.class);
         super.onCreate(savedInstanceState);
+        getBridge().getWebView().setBackgroundColor(getColor(R.color.ground));      // no white flash before the page is painted
     }
 }

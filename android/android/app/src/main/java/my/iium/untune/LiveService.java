@@ -214,7 +214,7 @@ public class LiveService extends Service {
     private Notification notification(int percent) {
         Notification.Builder b = new Notification.Builder(this, "live")
             .setSmallIcon(R.drawable.ic_untune)
-            .setColor(0xFF17B47E)
+            .setColor(0xFF12B878)
             .setContentIntent(PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

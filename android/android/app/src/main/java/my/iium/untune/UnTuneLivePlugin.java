@@ -86,7 +86,7 @@ public class UnTuneLivePlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** The clock and battery icons: dark on the light theme, light on the dark theme. */
+    /** The bars of Android in the colours of the page. The clock and battery icons: dark on the light theme, light on the dark theme. */
     @PluginMethod
     public void bars(PluginCall call) {
         final boolean dark = call.getBoolean("dark", false);
@@ -95,6 +95,12 @@ public class UnTuneLivePlugin extends Plugin {
             androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
             c.setAppearanceLightStatusBars(!dark);
             c.setAppearanceLightNavigationBars(!dark);
+            int ground = dark ? 0xFF0B3A2E : 0xFFCFEEDE;
+            getBridge().getWebView().setBackgroundColor(ground);
+            if (android.os.Build.VERSION.SDK_INT < 35) {             // from Android 15 on the page itself is behind the bars
+                w.setStatusBarColor(dark ? 0xFF0F4A3A : 0xFFDFF5EA);
+                w.setNavigationBarColor(android.os.Build.VERSION.SDK_INT < 26 ? 0xFF0B3A2E : ground);
+            }
             call.resolve();
         });
     }
