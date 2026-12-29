@@ -64,6 +64,8 @@ internal sealed class Quiet : IDisposable
     private readonly Dictionary<string, (IAudioSessionManager2 Manager, Watcher Watch)> endpoints = [];
     private readonly Dictionary<string, Item> items = [];
     private readonly EventWaitHandle changed;
+    /// <summary>Programs that ended while they were held. Windows remembers their level, and takes a new one only through the old session.</summary>
+    private readonly Dictionary<string, Item> closed = [];
     private bool holding;
 
     /// <summary>Which programs to leave alone (exe name).</summary>
@@ -150,7 +152,11 @@ internal sealed class Quiet : IDisposable
             }
             Marshal.ReleaseComObject(sessions);
         }
-        foreach (string gone in items.Keys.Where(k => !alive.Contains(k)).ToArray()) items.Remove(gone);
+        foreach (string gone in items.Keys.Where(k => !alive.Contains(k)).ToArray())
+        {
+            if (items[gone].Down) closed[gone.Substring(0, Math.Max(0, gone.LastIndexOf('|')))] = items[gone];       // one for each program and device
+            items.Remove(gone);
+        }
         ActiveCount = items.Values.Count(i => i.Active && i.Down);
         if (holding) HoldAll();
     }
@@ -254,16 +260,22 @@ internal sealed class Quiet : IDisposable
         return names.Distinct().ToArray();
     }
 
-    /// <summary>Puts every program back, also those that closed in the meantime.</summary>
-    public void Release()
+    /// <summary>Puts every program back, also those that closed in the meantime. True when there were such programs.</summary>
+    public bool Release()
     {
         holding = false;
+        bool late = closed.Count > 0;
         foreach (Item i in items.Values)
         {
-            if (Read(i.Volume).Any(IsHeld)) Write(i.Volume, i.Original);
+            float[] now = Read(i.Volume);
+            if (now.Length == 0 || now.Any(IsHeld)) Write(i.Volume, i.Original);
+            if (i.Down && i.Control.GetState(out int state) >= 0 && state == 2) late = true;
             i.Down = false;
         }
+        foreach (Item i in closed.Values) Write(i.Volume, i.Original);
+        closed.Clear();
         RestoreAll();
+        return late;
     }
 
     public void Dispose()
@@ -276,6 +288,14 @@ internal sealed class Quiet : IDisposable
     // ------------------------------------------------------------------ putting everything back
     /// <summary>Works without any memory of what was held: it looks for the unusual number in all programs and in what Windows saved.</summary>
     public static void RestoreAll()
+    {
+        RestoreOpen();
+        RestoreSaved();
+        Journal.Done();
+    }
+
+    /// <summary>Only the programs that are open now.</summary>
+    public static void RestoreOpen()
     {
         try
         {
@@ -297,8 +317,6 @@ internal sealed class Quiet : IDisposable
             }
         }
         catch (Exception e) when (e is AudioException or COMException or InvalidCastException) { }
-        RestoreSaved();
-        Journal.Done();
     }
 
     // Windows keeps the levels of closed programs here. Value "4" is the balance: a header of 24 bytes, then one number per speaker.
