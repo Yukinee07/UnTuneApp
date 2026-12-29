@@ -7,8 +7,8 @@ android {
         applicationId "my.iium.untune"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "3.2"
+        versionCode 7
+        versionName "3.2.1"
         ndk { abiFilters.addAll(project.hasProperty("emu") ? ["x86_64"] : ["arm64-v8a", "armeabi-v7a"]) }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
