@@ -1,5 +1,5 @@
 /* The sound controls, the same in the extension, the web app and the Android app: three presets and six sliders.
- *   const c = new UnTune.Controls({ presets, hint, sliders, settings, onChange(settings) });
+ *   const c = new UnTune.Controls({ presets, hint, sliders, settings, onChange(settings) });      needs untune-motion.js
  */
 (function (root) {
   "use strict";
@@ -40,19 +40,21 @@
         const label = document.createElement("label"), head = document.createElement("span"), out = document.createElement("output"), input = document.createElement("input");
         label.className = "slide"; head.append(name, out);
         Object.assign(input, { type: "range", min, max, step, ariaLabel: name });      // the label belongs to the <output>, so the slider needs its own name
-        input.oninput = () => this.change({ [key]: +input.value });
+        input.oninput = () => { cancelAnimationFrame(input.trip); input.step = step; this.change({ [key]: +input.value }, true); };
         label.append(head, input);
         if (about) { const p = document.createElement("p"); p.className = "small"; p.textContent = about; label.append(p); }
         sliders.append(label);
         this.rows[key] = { input, out, say, min, max };
       }
+      UnTune.motion.glide(presets);
       this.show();
     }
 
-    change(part) { Object.assign(this.settings, part); this.show(); this.onChange(this.settings, part); }
+    change(part, byHand) { const was = Object.assign({}, this.settings); Object.assign(this.settings, part); this.show(byHand ? null : was); this.onChange(this.settings, part); }
     reset() { this.change(Object.assign({}, DEFAULTS)); }
 
-    show() {
+    /** was: the settings before a preset was pressed, the sliders then travel to the new ones. */
+    show(was) {
       const s = this.settings;
       let about = "Your own sound.";
       for (const b of this.buttons) {
@@ -60,10 +62,11 @@
         b.setAttribute("aria-pressed", String(on));
         if (on) about = p.about;
       }
-      if (this.hint) this.hint.textContent = about;
+      if (this.hint) UnTune.motion.say(this.hint, about);
       for (const [key, r] of Object.entries(this.rows)) {
-        r.input.value = s[key]; r.out.textContent = r.input.ariaValueText = r.say(s[key]);
-        r.input.style.setProperty("--fill", (100 * (s[key] - r.min)) / (r.max - r.min) + "%");
+        r.out.textContent = r.input.ariaValueText = r.say(s[key]);
+        const paint = (v) => { r.input.value = v; r.input.style.setProperty("--fill", (100 * (v - r.min)) / (r.max - r.min) + "%"); };
+        if (was) UnTune.motion.travel(r.input, was[key], s[key], paint); else paint(s[key]);
       }
     }
   }
