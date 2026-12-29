@@ -1,7 +1,7 @@
 // The UnTune popup. It shows the state kept by background.js, so opening it again always shows what is really running.
 const $ = (id) => document.getElementById(id);
 const RESTRICTED = /^(chrome|edge|about|chrome-extension|extension|devtools|view-source|chrome-untrusted|chrome-search|brave|opera|vivaldi):|^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/i;
-const bars = new UnTune.Bars($("bars"));
+const bars = new UnTune.Bars($("bars")), words = UnTune.motion.say;
 let tab = null, state = { phase: "off" }, busy = false, settled = -1e9, stats = null, port = null, model = "auto", original = false, notice = "", controls = null, lost = false;
 
 async function send(m) {
@@ -26,9 +26,9 @@ function view() {
 
 function render() {
   const [title, detail, go, off] = view(), on = running() && !busy;
-  if ($("title").textContent !== title) $("title").textContent = title;
-  if ($("detail").textContent !== detail) $("detail").textContent = detail;
-  $("go").textContent = go; $("go").disabled = !!off; $("go").classList.toggle("quiet", on);
+  words($("title"), title); words($("detail"), detail); $("detail").classList.toggle("name", detail === state.title || detail === tab?.title); words($("go").firstElementChild, go);
+  bars.wait(on && !!(stats && stats.silent));
+  $("go").disabled = !!off; $("go").classList.toggle("quiet", on);
   $("compare").hidden = !on;
   const note = notice || (on && stats && stats.slow ? "This computer is too busy for V19, so the sound can break up. Light V19 needs a third of the work." : "");
   $("note").textContent = note; $("note").hidden = !note;
@@ -68,7 +68,7 @@ $("go").onclick = () => {
 
 function hold(on) {
   if (original === on) return;
-  original = on;
+  original = on; bars.hold(on); UnTune.motion.whole(on);
   if (port) port.postMessage({ type: "set", set: { original: on } });
   render();
 }
@@ -87,7 +87,8 @@ $("model").onclick = (e) => {
 };
 $("reset").onclick = () => controls.reset();
 $("help").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
-$("theme").onclick = () => UnTuneTheme.toggle();
+$("theme").onclick = () => UnTune.motion.reveal($("theme"), UnTuneTheme.toggle);
+UnTune.motion.glide($("model"));
 
 (async () => {
   try { [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); } catch (e) { /* none */ }
